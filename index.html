@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honda Accord VII Facelift — Бортовой журнал</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Шрифт Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Иконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            background-image: radial-gradient(circle at 50% -20%, rgba(220, 38, 38, 0.14), transparent 55%);
+        }
+        /* Плавные анимации */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-zinc-100 min-h-screen flex flex-col">
+
+    <!-- Уведомление (Toast) вместо alert() -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-zinc-900 border border-red-500/40 text-white px-5 py-3 rounded-xl shadow-2xl shadow-red-950/50 flex items-center gap-3 animate-fade-in">
+        <i data-lucide="check-circle" class="w-5 h-5 text-red-500"></i>
+        <span id="toast-message" class="text-sm font-medium">Запись сохранена</span>
+    </div>
+
+    <!-- Шапка сайта -->
+    <header class="bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-red-600 to-red-800 p-2.5 rounded-xl shadow-lg shadow-red-900/40 border border-red-500/30">
+                    <i data-lucide="gauge" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight leading-tight text-white">
+                        Honda Accord <span class="text-red-500">VII</span>
+                    </h1>
+                    <p id="car-subtitle" class="text-xs text-zinc-400">Facelift • Бортовой журнал</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <div id="sync-status" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-zinc-900 border border-zinc-800 text-zinc-400">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span>Облако...</span>
+                </div>
+                <button onclick="openCarModal()" class="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 px-3.5 py-2 rounded-xl text-sm font-medium transition">
+                    <i data-lucide="gauge" class="w-4 h-4 text-red-400"></i>
+                    <span class="hidden sm:inline">Пробег</span>
+                </button>
+                <button onclick="goToAddExpense()" class="flex items-center gap-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-red-900/30 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Добавить расход</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Навигация по категориям -->
+        <nav class="max-w-5xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-1.5 overflow-x-auto">
+            <button data-nav="all" onclick="switchCategoryView('all')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-red-600 text-white shadow-sm">Обзор</button>
+            <button data-nav="to" onclick="switchCategoryView('to')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">ТО</button>
+            <button data-nav="docs" onclick="switchCategoryView('docs')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">Документы</button>
+            <button data-nav="plans" onclick="switchCategoryView('plans')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">Планы</button>
+            <button data-nav="expenses" onclick="switchCategoryView('expenses')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">Расходы</button>
+            <button data-nav="fuel" onclick="switchCategoryView('fuel')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">Топливо</button>
+        </nav>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Карточки статистики (KPI) -->
+        <div id="section-kpi" data-section="kpi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Текущий пробег -->
+            <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 hover:border-red-500/40 transition flex items-center gap-4">
+                <div class="p-3 bg-red-500/10 text-red-500 rounded-xl border border-red-500/20">
+                    <i data-lucide="gauge" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Текущий пробег</p>
+                    <p id="stat-mileage" class="text-xl font-bold text-white mt-0.5 truncate">0 км</p>
+                </div>
+            </div>
+
+            <!-- Проехал сам -->
+            <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 hover:border-red-500/40 transition flex items-center gap-4">
+                <div class="p-3 bg-sky-500/10 text-sky-400 rounded-xl border border-sky-500/20">
+                    <i data-lucide="route" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Проехал сам</p>
+                    <p id="stat-driven" class="text-xl font-bold text-white mt-0.5 truncate">+0 км</p>
+                    <p id="stat-start-mileage" class="text-[11px] text-zinc-500 mt-0.5 truncate">старт: 0 км</p>
+                </div>
+            </div>
+
+            <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 hover:border-red-500/40 transition flex items-center gap-4">
+                <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
+                    <i data-lucide="wallet" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Потрачено всего</p>
+                    <p id="stat-total-spent" class="text-xl font-bold text-white mt-0.5 truncate">0 €</p>
+                </div>
+            </div>
+
+            <!-- В планах -->
+            <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 hover:border-red-500/40 transition flex items-center gap-4">
+                <div class="p-3 bg-amber-500/10 text-amber-400 rounded-xl border border-amber-500/20">
+                    <i data-lucide="wrench" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">В планах</p>
+                    <p id="stat-planned-count" class="text-xl font-bold text-white mt-0.5 truncate">0</p>
+                </div>
+            </div>
+
+            <!-- Сводка в Обзоре: Ближайшее ТО и Документы -->
+            <div class="sm:col-span-2 lg:col-span-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- Ближайшее ТО -->
+                <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="droplet" class="w-4 h-4 text-red-500"></i>
+                            <h3 class="text-sm font-bold text-white">Ближайшее ТО</h3>
+                        </div>
+                        <button onclick="switchCategoryView('to')" class="text-xs font-semibold text-red-400 hover:text-red-300 transition">
+                            Открыть ТО →
+                        </button>
+                    </div>
+                    <div id="kpi-upcoming-to" class="divide-y divide-zinc-800/80">
+                        <!-- Сюда JS выведет 3 ближайших расходника -->
+                    </div>
+                </div>
+
+                <!-- Документы и сроки -->
+                <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-4 h-4 text-red-500"></i>
+                            <h3 class="text-sm font-bold text-white">Документы и сроки</h3>
+                        </div>
+                        <button onclick="switchCategoryView('docs')" class="text-xs font-semibold text-red-400 hover:text-red-300 transition">
+                            Открыть документы →
+                        </button>
+                    </div>
+                    <div id="kpi-upcoming-docs" class="divide-y divide-zinc-800/80">
+                        <!-- Сюда JS выведет сроки TA и TPVCAPD -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Трекер ТО: Масла и фильтры -->
+        <section id="section-to" data-section="to" class="bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-red-500/10 text-red-500 rounded-lg border border-red-500/20">
+                        <i data-lucide="droplet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Масла и фильтры — контроль замен</h2>
+                        <p class="text-xs text-zinc-400">Автоматический расчёт остатка пробега до следующего ТО</p>
+                    </div>
+                </div>
+                <button onclick="openServiceModal()" class="text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-xl border border-zinc-700 flex items-center gap-1.5 transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 text-red-400"></i>
+                    Добавить расходник
+                </button>
+            </div>
+
+            <div id="service-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Сюда JS отрисует карточки масел и фильтров -->
+            </div>
+        </section>
+
+        <!-- Напоминалка по документам -->
+        <section id="section-docs" data-section="docs" class="bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-red-500/10 text-red-500 rounded-lg border border-red-500/20">
+                        <i data-lucide="file-text" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Документы и сроки</h2>
+                        <p class="text-xs text-zinc-400">Техосмотр (TA) и страховка (TPVCAPD)</p>
+                    </div>
+                </div>
+                <span id="docs-alert-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Всё в порядке</span>
+            </div>
+
+            <div id="docs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Сюда JS отрисует 2 фиксированные карточки: TA и TPVCAPD -->
+            </div>
+        </section>
+
+        <!-- Отдельный блок: Планы -->
+        <section id="section-plans" data-section="plans" class="bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20">
+                        <i data-lucide="wrench" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Планы — что сделать / купить</h2>
+                        <p class="text-xs text-zinc-400">Отмечай галочкой, когда выполнено — запись сама улетит в историю расходов</p>
+                    </div>
+                </div>
+                <span id="plans-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">0 в планах</span>
+            </div>
+
+            <form id="plan-form" onsubmit="savePlan(event)" class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                <input type="hidden" id="plan-entry-id">
+                <input id="plan-title" type="text" required placeholder="Что нужно сделать (напр. Замена тормозных колодок)" 
+                    class="md:col-span-5 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <select id="plan-category" class="md:col-span-3 px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value="ТО и ремонт">ТО и ремонт</option>
+                    <option value="Тормоза и подвеска">Тормоза и подвеска</option>
+                    <option value="Масла и фильтры">Масла и фильтры</option>
+                    <option value="Двигатель и КПП">Двигатель и КПП</option>
+                    <option value="Автозвук">Автозвук</option>
+                    <option value="Шины и диски">Шины и диски</option>
+                    <option value="Электрика и свет">Электрика и свет</option>
+                    <option value="Другое">Другое</option>
+                </select>
+                <input id="plan-cost" type="number" step="0.01" min="0" placeholder="Бюджет (€)" 
+                    class="md:col-span-2 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <div class="md:col-span-2 flex items-center gap-1.5">
+                    <button id="plan-submit-btn" type="submit" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition">
+                        + В планы
+                    </button>
+                    <button id="plan-cancel-btn" type="button" onclick="resetPlanForm()" class="hidden px-2.5 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800 transition" title="Отмена">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div id="plans-list" class="space-y-2"></div>
+
+            <div id="plans-empty" class="hidden text-center py-6 text-xs text-zinc-500">
+                Список планов пуст — пока всё сделано!
+            </div>
+        </section>
+
+        <!-- История расходов (только выполненные / купленные) -->
+        <section id="section-expenses" data-section="expenses" class="bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-white">История расходов</h2>
+                    <p class="text-xs text-zinc-400">Учёт деталей и работы автосервиса отдельно</p>
+                </div>
+                <div class="bg-zinc-950 border border-zinc-800 px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300">
+                    Всего потрачено: <span id="inline-total-spent" class="text-red-400 font-bold font-mono ml-1">0.00 €</span>
+                </div>
+            </div>
+
+            <!-- Встроенная форма добавления расхода -->
+            <form id="inline-expense-form" onsubmit="saveInlineExpense(event)" class="bg-zinc-950/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <input type="hidden" id="inline-entry-id">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div class="md:col-span-6">
+                        <input id="inline-title" type="text" required placeholder="Название (напр. Замена шаровой)" 
+                            class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                    <div class="md:col-span-3">
+                        <select id="inline-category" class="w-full px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600">
+                            <option value="ТО и ремонт">ТО и ремонт</option>
+                            <option value="Тормоза и подвеска">Тормоза и подвеска</option>
+                            <option value="Масла и фильтры">Масла и фильтры</option>
+                            <option value="Двигатель и КПП">Двигатель и КПП</option>
+                            <option value="Автозвук">Автозвук</option>
+                            <option value="Шины и диски">Шины и диски</option>
+                            <option value="Электрика и свет">Электрика и свет</option>
+                            <option value="Топливо">Топливо</option>
+                            <option value="Другое">Другое</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-3">
+                        <input id="inline-date" type="date" 
+                            class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div class="md:col-span-6">
+                        <input id="inline-brand" type="text" placeholder="Бренд и модель (необязательно)" 
+                            class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                    <div class="md:col-span-3">
+                        <input id="inline-part-cost" type="number" step="0.01" min="0" placeholder="Сумма / деталь (€)" 
+                            class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                    <div class="md:col-span-3">
+                        <input id="inline-work-cost" type="number" step="0.01" min="0" placeholder="Автосервис / работа (€)" 
+                            class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button id="inline-submit-btn" type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white shadow-lg shadow-red-900/30 transition">
+                        Добавить расход
+                    </button>
+                    <button id="inline-cancel-btn" type="button" onclick="resetInlineForm()" class="hidden px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                        Отмена
+                    </button>
+                </div>
+            </form>
+
+            <!-- Поиск и фильтр по категориям -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="search-input" type="text" oninput="renderRecords()" placeholder="Поиск по названию, бренду или категории..." 
+                        class="w-full pl-10 pr-9 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600 transition">
+                    <button id="search-clear-btn" type="button" onclick="clearSearch()" title="Очистить поиск"
+                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-white rounded-lg transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <select id="category-filter" onchange="renderRecords()" class="px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    <option value="all">Все категории</option>
+                    <option value="ТО и ремонт">ТО и ремонт</option>
+                    <option value="Тормоза и подвеска">Тормоза и подвеска</option>
+                    <option value="Масла и фильтры">Масла и фильтры</option>
+                    <option value="Двигатель и КПП">Двигатель и КПП</option>
+                    <option value="Автозвук">Автозвук</option>
+                    <option value="Шины и диски">Шины и диски</option>
+                    <option value="Электрика и свет">Электрика и свет</option>
+                    <option value="Топливо">Топливо</option>
+                    <option value="Другое">Другое</option>
+                </select>
+            </div>
+
+            <!-- Пункт 2: Итого по текущему фильтру -->
+            <div id="filtered-summary" class="hidden flex items-center justify-between gap-2 bg-zinc-950/70 border border-zinc-800 rounded-xl px-4 py-2 text-xs text-zinc-400">
+                <span id="filtered-count">Найдено: 0</span>
+                <span>Итого по фильтру: <strong id="filtered-total" class="text-red-400 font-mono font-bold ml-1">0.00 €</strong></span>
+            </div>
+
+            <!-- Таблица расходов -->
+            <div class="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950/60">
+                <table class="w-full text-left border-collapse min-w-[640px]">
+                    <thead>
+                        <tr class="border-b border-zinc-800 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider bg-zinc-950">
+                            <th class="px-4 py-3 w-32">Дата</th>
+                            <th class="px-4 py-3">Название / разбивка</th>
+                            <th class="px-4 py-3 w-44">Категория</th>
+                            <th class="px-4 py-3 w-32 text-right">Итого</th>
+                            <th class="px-4 py-3 w-28 text-right">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="records-list" class="divide-y divide-zinc-800/80 text-sm">
+                        <!-- Сюда JS добавит строки таблицы -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Пустое состояние -->
+            <div id="empty-state" class="hidden text-center py-10">
+                <div class="w-14 h-14 bg-zinc-800/70 rounded-full flex items-center justify-center mx-auto mb-3 text-zinc-500 border border-zinc-700/50">
+                    <i data-lucide="clipboard-list" class="w-7 h-7"></i>
+                </div>
+                <h3 class="text-sm font-semibold text-zinc-200">Записей пока нет</h3>
+                <p class="text-xs text-zinc-500 mt-1">Добавьте первый расход в форме выше</p>
+            </div>
+
+            <!-- Пункт 3: Разбивка расходов по категориям -->
+            <div id="category-breakdown-wrap" class="border-t border-zinc-800 pt-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-red-500"></i>
+                        Разбивка по категориям
+                    </h3>
+                    <span class="text-[11px] text-zinc-500">доля от всех расходов</span>
+                </div>
+                <div id="category-breakdown" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- Пункт 4: Учёт топлива -->
+        <section id="section-fuel" data-section="fuel" class="hidden bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-red-500/10 text-red-500 rounded-lg border border-red-500/20">
+                        <i data-lucide="fuel" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Учёт топлива</h2>
+                        <p class="text-xs text-zinc-400">Реальный средний расход (л/100 км) и стоимость заправок</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Мини-статистика по топливу -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Средний расход</p>
+                    <p id="fuel-avg-consumption" class="text-xl font-bold text-white mt-1 font-mono">— л/100</p>
+                </div>
+                <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Всего залито</p>
+                    <p id="fuel-total-liters" class="text-xl font-bold text-white mt-1 font-mono">0.0 л</p>
+                </div>
+                <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Средняя цена</p>
+                    <p id="fuel-avg-price" class="text-xl font-bold text-white mt-1 font-mono">— €/л</p>
+                </div>
+            </div>
+
+            <!-- Форма добавления заправки -->
+            <form id="fuel-form" onsubmit="saveFuelEntry(event)" class="bg-zinc-950/70 border border-zinc-800 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                <input id="fuel-date" type="date" class="md:col-span-3 px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600">
+                <input id="fuel-mileage" type="number" min="0" required placeholder="Пробег (км)" class="md:col-span-3 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                <input id="fuel-liters" type="number" step="0.01" min="0.1" required placeholder="Литры" class="md:col-span-2 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                <input id="fuel-cost" type="number" step="0.01" min="0.01" required placeholder="Сумма (€)" class="md:col-span-2 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                <button type="submit" class="md:col-span-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white shadow-lg shadow-red-900/30 transition">
+                    + Заправка
+                </button>
+            </form>
+
+            <!-- Таблица заправок -->
+            <div class="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950/60">
+                <table class="w-full text-left border-collapse min-w-[520px]">
+                    <thead>
+                        <tr class="border-b border-zinc-800 text-[11px] font-semibold text-zinc-400 uppercase tracking-wider bg-zinc-950">
+                            <th class="px-4 py-3">Дата</th>
+                            <th class="px-4 py-3">Пробег</th>
+                            <th class="px-4 py-3 text-right">Литры</th>
+                            <th class="px-4 py-3 text-right">Цена/л</th>
+                            <th class="px-4 py-3 text-right">Сумма</th>
+                            <th class="px-4 py-3 w-14 text-right"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="fuel-list" class="divide-y divide-zinc-800/80 text-sm"></tbody>
+                </table>
+            </div>
+            <div id="fuel-empty" class="hidden text-center py-6 text-xs text-zinc-500">
+                Заправок пока нет — добавь хотя бы 2, чтобы посчитался средний расход.
+            </div>
+        </section>
+    </main>
+
+    <!-- Подвал с резервной копией -->
+    <footer class="border-t border-zinc-800/80 bg-zinc-950/60 mt-4">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
+            <span>Honda Accord VII Facelift • Автосохранение в облаке (доступ с любого устройства)</span>
+            <div class="flex items-center gap-2">
+                <button onclick="exportData()" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Скачать
+                </button>
+                <label class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Загрузить
+                    <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Модальное окно: Обновление пробега -->
+    <div id="car-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-white">Обновить пробег</h2>
+                <button onclick="closeCarModal()" class="text-zinc-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let cloudUser = null;
+        let cloudDocRef = null;
+        let unsubscribeCloud = null;
+
+        function setSyncBadge(state, text) {
+            const el = document.getElementById('sync-status');
+            if (!el) return;
+            const dotColor = state === 'ok' ? 'bg-emerald-500' : (state === 'err' ? 'bg-red-500' : 'bg-amber-500 animate-pulse');
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span><span>${text}</span>`;
+        }
+
+        window.saveToCloud = async function(payload) {
+            if (!cloudUser || !cloudDocRef) return;
+            try {
+                setSyncBadge('sync', 'Сохранение...');
+                await setDoc(cloudDocRef, {
+                    ...payload,
+                    updatedAt: Date.now()
+                });
+                setSyncBadge('ok', 'В облаке');
+            } catch (e) {
+                console.error('Ошибка сохранения в облако:', e);
+                setSyncBadge('err', 'Ошибка сети');
+            }
+        };
+
+        async function initCloud() {
+            try {
+                setSyncBadge('sync', 'Подключение...');
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    cloudUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    cloudUser = cred.user;
+                }
+
+                // Публичный путь в рамках appId, чтобы журнал открывался на всех устройствах
+                cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'logbook', 'main');
+
+                if (unsubscribeCloud) unsubscribeCloud();
+                unsubscribeCloud = onSnapshot(cloudDocRef, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (window.applyCloudData) {
+                            window.applyCloudData(data);
+                        }
+                    } else {
+                        // Если в облаке ещё пусто — заливаем начальные данные
+                        if (window.pushCurrentDataToCloud) {
+                            window.pushCurrentDataToCloud();
+                        }
+                    }
+                    setSyncBadge('ok', 'В облаке');
+                }, (err) => {
+                    console.error('Ошибка синхронизации:', err);
+                    setSyncBadge('err', 'Офлайн');
+                });
+            } catch (e) {
+                console.error('Ошибка инициализации облака:', e);
+                setSyncBadge('err', 'Ошибка');
+            }
+        }
+
+        initCloud();
+    </script>
+
+    <script>
+        // Состояние приложения
+        let carInfo = {
+            name: 'Honda Accord VII Facelift',
+            year: 2006,
+            purchaseDate: '2026-08-05',
+            startMileage: 366500,
+            mileage: 370962,
+            currency: '€'
+        };
+        let records = [];
+        let serviceItems = [];
+        let docItems = [];
+        let fuelEntries = [];
+        // Документы по умолчанию (ровно 2 фиксированных пункта)
+        function getDefaultServices(baseKm) {
+            const baseDate = carInfo.purchaseDate || '2026-08-05';
+            return [
+                { id: 1, name: 'Масло в двигателе + фильтр', lastKm: baseKm, intervalKm: 8000, lastDate: baseDate, isInitial: true },
+                { id: 2, name: 'Воздушный фильтр', lastKm: baseKm, intervalKm: 15000, lastDate: baseDate, isInitial: true },
+                { id: 3, name: 'Салонный фильтр', lastKm: baseKm, intervalKm: 15000, lastDate: baseDate, isInitial: true },
+                { id: 4, name: 'Масло в КПП (АКПП/МКПП)', lastKm: baseKm, intervalKm: 40000, lastDate: baseDate, isInitial: true },
+                { id: 5, name: 'Регулировка клапанов', lastKm: baseKm, intervalKm: 45000, lastDate: baseDate, isInitial: true },
+                { id: 6, name: 'Тормозная жидкость', lastKm: baseKm, intervalKm: 40000, lastDate: baseDate, isInitial: true }
+            ];
+        }
+
+        function getDefaultDocs() {
+            return [
+                { id: 1, title: 'Техосмотр (TA)', expiryDate: '2027-08-05', note: '' },
+                { id: 2, title: 'Страховка (TPVCAPD)', expiryDate: '2027-02-05', note: '' }
+            ];
+        }
+
+        // Модальное окно обновления пробега
+        function openCarModal() {
+            document.getElementById('car-purchase-date').value = carInfo.purchaseDate || new Date().toISOString().split('T')[0];
+            document.getElementById('car-start-mileage').value = carInfo.startMileage ?? 0;
+            document.getElementById('car-mileage').value = carInfo.mileage ?? 0;
+            document.getElementById('reset-services-on-mileage').checked = false;
+
+            const modal = document.getElementById('car-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCarModal() {
+            const modal = document.getElementById('car-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveCarSettings(event) {
+            event.preventDefault();
+            const oldPurchaseDate = carInfo.purchaseDate;
+            const oldStartMileage = parseInt(carInfo.startMileage) || 0;
+
+            carInfo.purchaseDate = document.getElementById('car-purchase-date').value || carInfo.purchaseDate;
+            carInfo.startMileage = parseInt(document.getElementById('car-start-mileage').value) || 0;
+            carInfo.mileage = parseInt(document.getElementById('car-mileage').value) || 0;
+
+            const resetServices = document.getElementById('reset-services-on-mileage').checked;
+            serviceItems = serviceItems.map(item => {
+                if (resetServices) {
+                    return {
+                        ...item,
+                        lastKm: carInfo.startMileage,
+                        lastDate: carInfo.purchaseDate,
+                        isInitial: true
+                    };
+                }
+                // Если расходник ещё не менялся вручную (стоит от начального пробега), обновляем вместе с ним
+                const isFromStart = item.isInitial || item.lastKm === oldStartMileage;
+                if (isFromStart) {
+                    return {
+                        ...item,
+                        lastKm: carInfo.startMileage,
+                        lastDate: (!item.lastDate || item.lastDate === oldPurchaseDate) ? carInfo.purchaseDate : item.lastDate,
+                        isInitial: true
+                    };
+                }
+                return item;
+            });
+
+            saveData();
+            updateUI();
+            closeCarModal();
+            showToast(resetServices ? 'Пробег, дата и все расходники сброшены на старт' : 'Пробег и дата покупки сохранены');
+        }
+
+        // Инициализация при загрузке страницы
+        window.onload = function() {
+            serviceItems = getDefaultServices(parseInt(carInfo.startMileage) || 366500);
+            docItems = getDefaultDocs();
+            updateUI();
+            switchCategoryView('all');
+            lucide.createIcons();
+        };
+
+        // Применение данных, пришедших из облака
+        window.applyCloudData = function(data) {
+            if (data.carInfo) carInfo = { ...carInfo, ...data.carInfo };
+            if (Array.isArray(data.records)) records = data.records;
+            if (Array.isArray(data.serviceItems)) serviceItems = data.serviceItems;
+            if (Array.isArray(data.docItems)) docItems = data.docItems;
+            if (Array.isArray(data.fuelEntries)) fuelEntries = data.fuelEntries;
+            updateUI();
+        };
+
+        // Первичная отправка текущих данных в облако
+        window.pushCurrentDataToCloud = function() {
+            saveData();
+        };
+
+        // Сохранение данных в облако
+        function saveData() {
+            if (window.saveToCloud) {
+                window.saveToCloud({
+                    carInfo,
+                    records,
+                    serviceItems,
+                    docItems,
+                    fuelEntries
+                });
+            }
+        }
+
+        // Показ всплывающего уведомления
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        // Получение актуального пробега
+        // Получение актуального пробега (берётся именно из поля "Пробег")
+        function getCurrentMileage() {
+            return parseInt(carInfo.mileage) || 0;
+        }
+
+        // Обновление всего интерфейса
+        function updateUI() {
+            // Заголовок авто
+            const subtitle = `${carInfo.name}${carInfo.year ? ' (' + carInfo.year + ' г.)' : ''}`;
+            document.getElementById('car-subtitle').textContent = subtitle;
+
+            // Валюта в формах
+            document.querySelectorAll('.currency-label').forEach(el => el.textContent = carInfo.currency);
+
+            // Подсчет статистики
+            const totalSpent = records
+                .filter(r => r.status === 'done')
+                .reduce((sum, r) => {
+                    const part = parseFloat(r.partCost) || 0;
+                    const work = parseFloat(r.workCost) || 0;
+                    const fallback = parseFloat(r.cost) || 0;
+                    return sum + (part + work > 0 ? part + work : fallback);
+                }, 0);
+
+            const plannedCount = records.filter(r => r.status === 'todo').length;
+
+            const displayMileage = getCurrentMileage();
+            const startMileage = parseInt(carInfo.startMileage) || 0;
+            const driven = Math.max(0, displayMileage - startMileage);
+
+            document.getElementById('stat-total-spent').textContent = `${totalSpent.toFixed(2)} ${carInfo.currency}`;
+            const inlineTotalEl = document.getElementById('inline-total-spent');
+            if (inlineTotalEl) inlineTotalEl.textContent = `${totalSpent.toFixed(2)} ${carInfo.currency}`;
+            document.getElementById('stat-planned-count').textContent = plannedCount;
+            document.getElementById('stat-mileage').textContent = `${displayMileage.toLocaleString('ru-RU')} км`;
+            document.getElementById('stat-driven').textContent = `+${driven.toLocaleString('ru-RU')} км`;
+            const purchaseDateStr = carInfo.purchaseDate ? ` • с ${new Date(carInfo.purchaseDate).toLocaleDateString('ru-RU')}` : '';
+            document.getElementById('stat-start-mileage').textContent = `старт: ${startMileage.toLocaleString('ru-RU')} км${purchaseDateStr}`;
+
+            renderUpcomingTO(displayMileage);
+            renderServices(displayMileage);
+            renderDocs();
+            renderRecords();
+            renderFuel();
+        }
+
+        // Отрисовка компактного блока "Ближайшее ТО" в Обзоре
+        function renderUpcomingTO(currentMileage) {
+            const container = document.getElementById('kpi-upcoming-to');
+            if (!container) return;
+
+            const sorted = [...serviceItems]
+                .map(item => {
+                    const lastKm = parseInt(item.lastKm) || 0;
+                    const intervalKm = Math.max(500, parseInt(item.intervalKm) || 10000);
+                    const remainingKm = (lastKm + intervalKm) - currentMileage;
+                    const percent = Math.round(((currentMileage - lastKm) / intervalKm) * 100);
+                    return { ...item, remainingKm, percent };
+                })
+                .sort((a, b) => a.remainingKm - b.remainingKm)
+                .slice(0, 3);
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<p class="text-xs text-zinc-500 py-2">Расходники ТО не добавлены</p>`;
+                return;
+            }
+
+            container.innerHTML = sorted.map(item => {
+                let textClass = 'text-emerald-400';
+                let statusText = `Осталось ${item.remainingKm.toLocaleString('ru-RU')} км`;
+                if (item.remainingKm <= 0) {
+                    textClass = 'text-red-400';
+                    statusText = `Просрочено на ${Math.abs(item.remainingKm).toLocaleString('ru-RU')} км`;
+                } else if (item.percent >= 80) {
+                    textClass = 'text-amber-400';
+                }
+
+                return `
+                <div class="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <span class="text-zinc-200 font-medium truncate">${escapeHtml(item.name)}</span>
+                    <span class="text-xs font-semibold font-mono whitespace-nowrap ${textClass}">${statusText}</span>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Отрисовка блока "Документы и сроки" (ровно 2 пункта: TA и TPVCAPD)
+        function renderDocs() {
+            const grid = document.getElementById('docs-grid');
+            const badgeEl = document.getElementById('docs-alert-badge');
+            const kpiDocsEl = document.getElementById('kpi-upcoming-docs');
+            if (!grid) return;
+
+            // Гарантируем, что всегда есть только 2 нужных пункта
+            const defaults = getDefaultDocs();
+            docItems = defaults.map(def => {
+                const existing = docItems.find(d => d.id === def.id);
+                return existing ? { ...def, expiryDate: existing.expiryDate } : def;
+            });
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            let expiredCount = 0;
+            let soonCount = 0;
+            const kpiRows = [];
+
+            grid.innerHTML = docItems.map(doc => {
+                const expDate = new Date(doc.expiryDate + 'T00:00:00');
+                const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
+                const formattedDate = isNaN(expDate.getTime()) ? '—' : expDate.toLocaleDateString('ru-RU');
+
+                let badgeClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                let borderClass = 'border-zinc-800 hover:border-zinc-700';
+                let textClass = 'text-emerald-400';
+                let statusText = `Осталось ${diffDays} дн.`;
+
+                if (diffDays < 0) {
+                    expiredCount++;
+                    badgeClass = 'bg-red-500/15 text-red-400 border-red-500/30';
+                    borderClass = 'border-red-500/40';
+                    textClass = 'text-red-400';
+                    statusText = `Просрочено на ${Math.abs(diffDays)} дн.`;
+                } else if (diffDays === 0) {
+                    soonCount++;
+                    badgeClass = 'bg-red-500/15 text-red-400 border-red-500/30';
+                    borderClass = 'border-red-500/40';
+                    textClass = 'text-red-400';
+                    statusText = 'Истекает сегодня!';
+                } else if (diffDays <= 30) {
+                    soonCount++;
+                    badgeClass = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                    borderClass = 'border-amber-500/30';
+                    textClass = 'text-amber-400';
+                    statusText = `Скоро! Осталось ${diffDays} дн.`;
+                }
+
+                kpiRows.push(`
+                <div class="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <div class="min-w-0">
+                        <span class="text-zinc-200 font-medium truncate block">${escapeHtml(doc.title)}</span>
+                        <span class="text-[11px] text-zinc-500">до ${formattedDate}</span>
+                    </div>
+                    <span class="text-xs font-semibold font-mono whitespace-nowrap ${textClass}">${statusText}</span>
+                </div>
+                `);
+
+                return `
+                <div class="bg-zinc-950/70 border ${borderClass} rounded-xl p-4 flex flex-col justify-between gap-3 transition">
+                    <div>
+                        <h3 class="text-sm font-bold text-zinc-100 leading-snug">${escapeHtml(doc.title)}</h3>
+                        <p class="text-xs text-zinc-400 mt-1">Действует до: <strong class="text-zinc-200">${formattedDate}</strong></p>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}">${statusText}</span>
+                        <input type="date" value="${escapeHtml(doc.expiryDate)}" onchange="updateDocDate(${doc.id}, this.value)"
+                            class="bg-zinc-900 border border-zinc-800 rounded-lg text-[11px] text-zinc-300 px-2 py-1 focus:outline-none focus:ring-1 focus:ring-red-600" title="Изменить дату">
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            if (kpiDocsEl) {
+                kpiDocsEl.innerHTML = kpiRows.join('');
+            }
+
+            if (badgeEl) {
+                if (expiredCount > 0) {
+                    badgeEl.textContent = `Просрочено: ${expiredCount}`;
+                    badgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 border border-red-500/30';
+                } else if (soonCount > 0) {
+                    badgeEl.textContent = `Скоро истекает: ${soonCount}`;
+                    badgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
+                } else {
+                    badgeEl.textContent = 'Всё в порядке';
+                    badgeEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+                }
+            }
+        }
+
+        function updateDocDate(id, newDate) {
+            const doc = docItems.find(d => d.id === id);
+            if (!doc || !newDate) return;
+            doc.expiryDate = newDate;
+            saveData();
+            updateUI();
+            showToast(`Дата «${doc.title}» обновлена`);
+        }
+
+        // Отрисовка блока "Масла и фильтры"
+        function renderServices(currentMileage) {
+            const grid = document.getElementById('service-grid');
+            if (!grid) return;
+
+            grid.innerHTML = serviceItems.map(item => {
+                const lastKm = parseInt(item.lastKm) || 0;
+                const intervalKm = Math.max(500, parseInt(item.intervalKm) || 10000);
+                const nextKm = lastKm + intervalKm;
+                const passedKm = Math.max(0, currentMileage - lastKm);
+                const remainingKm = nextKm - currentMileage;
+                const percent = Math.min(100, Math.round((passedKm / intervalKm) * 100));
+                const dateLabel = item.lastDate || carInfo.purchaseDate;
+                const formattedLastDate = dateLabel ? new Date(dateLabel).toLocaleDateString('ru-RU') : '';
+
+                let barColor = 'bg-emerald-500';
+                let badgeClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+                let statusText = `Осталось ${remainingKm.toLocaleString('ru-RU')} км`;
+
+                if (remainingKm <= 0) {
+                    barColor = 'bg-red-600';
+                    badgeClass = 'bg-red-500/15 text-red-400 border-red-500/30';
+                    statusText = `Просрочено на ${Math.abs(remainingKm).toLocaleString('ru-RU')} км`;
+                } else if (percent >= 80) {
+                    barColor = 'bg-amber-500';
+                    badgeClass = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                    statusText = `Скоро! Осталось ${remainingKm.toLocaleString('ru-RU')} км`;
+                }
+
+                return `
+                <div class="bg-zinc-950/70 border border-zinc-800 hover:border-zinc-700 rounded-xl p-4 flex flex-col justify-between gap-3 transition">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="text-sm font-bold text-zinc-100 leading-snug">${escapeHtml(item.name)}</h3>
+                            <div class="flex items-center gap-1 flex-shrink-0">
+                                <button onclick="openServiceModal(${item.id})" class="p-1 text-zinc-500 hover:text-white rounded transition" title="Настроить">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteServiceItem(${item.id})" class="p-1 text-zinc-500 hover:text-red-400 rounded transition" title="Удалить">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] text-zinc-400 mt-2">
+                            <span>Было: <strong class="text-zinc-300">${lastKm.toLocaleString('ru-RU')}</strong>${formattedLastDate ? ` <span class="text-zinc-500">(${formattedLastDate})</span>` : ''}</span>
+                            <span>След: <strong class="text-zinc-200">${nextKm.toLocaleString('ru-RU')}</strong></span>
+                        </div>
+
+                        <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden mt-2">
+                            <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}">${statusText}</span>
+                        <button onclick="markServiceDone(${item.id})" class="text-[11px] font-semibold bg-zinc-800 hover:bg-red-600 text-zinc-200 hover:text-white px-2.5 py-1 rounded-lg transition whitespace-nowrap">
+                            Поменял
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Отметить расходник как заменённый на текущем пробеге
+        function markServiceDone(id) {
+            const item = serviceItems.find(s => s.id === id);
+            if (!item) return;
+            const currentKm = getCurrentMileage();
+            item.lastKm = currentKm;
+            item.lastDate = new Date().toISOString().split('T')[0];
+            item.isInitial = false;
+            saveData();
+            updateUI();
+            showToast(`«${item.name}» обновлён на ${currentKm.toLocaleString('ru-RU')} км`);
+        }
+
+        function openServiceModal(id = null) {
+            const modal = document.getElementById('service-modal');
+            const titleEl = document.getElementById('service-modal-title');
+            if (id) {
+                const item = serviceItems.find(s => s.id === id);
+                if (!item) return;
+                titleEl.textContent = 'Настройка расходника';
+                document.getElementById('service-id').value = item.id;
+                document.getElementById('service-name').value = item.name;
+                document.getElementById('service-last-km').value = item.lastKm;
+                document.getElementById('service-interval-km').value = item.intervalKm;
+            } else {
+                titleEl.textContent = 'Новый расходник ТО';
+                document.getElementById('service-id').value = '';
+                document.getElementById('service-name').value = '';
+                document.getElementById('service-last-km').value = getCurrentMileage() || carInfo.startMileage || 0;
+                document.getElementById('service-interval-km').value = 10000;
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeServiceModal() {
+            const modal = document.getElementById('service-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveServiceItem(event) {
+            event.preventDefault();
+            const idVal = document.getElementById('service-id').value;
+            const name = document.getElementById('service-name').value.trim();
+            const lastKm = parseInt(document.getElementById('service-last-km').value) || 0;
+            const intervalKm = Math.max(500, parseInt(document.getElementById('service-interval-km').value) || 10000);
+
+            if (idVal) {
+                const item = serviceItems.find(s => s.id === Number(idVal));
+                if (item) {
+                    item.name = name;
+                    item.lastKm = lastKm;
+                    item.intervalKm = intervalKm;
+                    item.isInitial = false;
+                    showToast('Расходник обновлён');
+                }
+            } else {
+                serviceItems.push({
+                    id: Date.now(),
+                    name,
+                    lastKm,
+                    intervalKm,
+                    lastDate: new Date().toISOString().split('T')[0],
+                    isInitial: false
+                });
+                showToast('Расходник добавлен');
+            }
+
+            saveData();
+            updateUI();
+            closeServiceModal();
+        }
+
+        function deleteServiceItem(id) {
+            serviceItems = serviceItems.filter(s => s.id !== id);
+            saveData();
+            updateUI();
+            showToast('Расходник удалён');
+        }
+
+        // Переключение отображения по категориям
+        function switchCategoryView(view) {
+            document.querySelectorAll('[data-nav]').forEach(btn => {
+                const isActive = btn.getAttribute('data-nav') === view;
+                btn.className = isActive
+                    ? 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-red-600 text-white shadow-sm'
+                    : 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900';
+            });
+
+            const kpi = document.getElementById('section-kpi');
+            const to = document.getElementById('section-to');
+            const docs = document.getElementById('section-docs');
+            const plans = document.getElementById('section-plans');
+            const expenses = document.getElementById('section-expenses');
+            const fuel = document.getElementById('section-fuel');
+
+            [kpi, to, docs, plans, expenses, fuel].forEach(el => {
+                if (el) el.classList.add('hidden');
+            });
+
+            if (view === 'all') {
+                if (kpi) kpi.classList.remove('hidden');
+            } else if (view === 'to') {
+                if (to) to.classList.remove('hidden');
+            } else if (view === 'docs') {
+                if (docs) docs.classList.remove('hidden');
+            } else if (view === 'plans') {
+                if (plans) plans.classList.remove('hidden');
+            } else if (view === 'expenses') {
+                if (expenses) expenses.classList.remove('hidden');
+            } else if (view === 'fuel') {
+                if (fuel) fuel.classList.remove('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        // Переход к форме добавления расхода из любой вкладки
+        function goToAddExpense() {
+            switchCategoryView('expenses');
+            setTimeout(() => {
+                const form = document.getElementById('inline-expense-form');
+                const titleInput = document.getElementById('inline-title');
+                if (form) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (titleInput) titleInput.focus();
+            }, 50);
+        }
+
+        // Сохранение из встроенной формы "История расходов"
+        function saveInlineExpense(event) {
+            event.preventDefault();
+            const idVal = document.getElementById('inline-entry-id').value;
+            const title = document.getElementById('inline-title').value.trim();
+            const category = document.getElementById('inline-category').value;
+            const date = document.getElementById('inline-date').value || '';
+            const brand = document.getElementById('inline-brand').value.trim();
+            const partCost = parseFloat(document.getElementById('inline-part-cost').value) || 0;
+            const workCost = parseFloat(document.getElementById('inline-work-cost').value) || 0;
+            const totalCost = partCost + workCost;
+
+            const payload = {
+                title,
+                category,
+                date,
+                brand,
+                partCost,
+                workCost,
+                cost: totalCost > 0 ? totalCost : '',
+                status: 'done',
+                note: brand
+            };
+
+            if (idVal) {
+                const idx = records.findIndex(r => r.id === Number(idVal));
+                if (idx !== -1) {
+                    records[idx] = { ...records[idx], ...payload, id: Number(idVal) };
+                    showToast('Расход обновлён');
+                }
+            } else {
+                records.push({ id: Date.now(), ...payload, mileage: getCurrentMileage() });
+                showToast('Расход добавлен');
+            }
+
+            resetInlineForm();
+            saveData();
+            updateUI();
+        }
+
+        // Добавление / редактирование задачи в отдельном блоке "Планы"
+        function savePlan(event) {
+            event.preventDefault();
+            const idVal = document.getElementById('plan-entry-id').value;
+            const title = document.getElementById('plan-title').value.trim();
+            if (!title) return;
+            const category = document.getElementById('plan-category').value;
+            const budget = parseFloat(document.getElementById('plan-cost').value) || 0;
+
+            if (idVal) {
+                const idx = records.findIndex(r => r.id === Number(idVal));
+                if (idx !== -1) {
+                    records[idx] = {
+                        ...records[idx],
+                        title,
+                        category,
+                        partCost: budget,
+                        workCost: 0,
+                        cost: budget > 0 ? budget : ''
+                    };
+                    showToast('План обновлён');
+                }
+            } else {
+                records.push({
+                    id: Date.now(),
+                    title,
+                    category,
+                    date: '',
+                    brand: '',
+                    partCost: budget,
+                    workCost: 0,
+                    cost: budget > 0 ? budget : '',
+                    status: 'todo',
+                    mileage: getCurrentMileage(),
+                    note: ''
+                });
+                showToast('Добавлено в планы');
+            }
+
+            resetPlanForm();
+            saveData();
+            updateUI();
+        }
+
+        function editPlan(id) {
+            const p = records.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('plan-entry-id').value = p.id;
+            document.getElementById('plan-title').value = p.title || '';
+            document.getElementById('plan-category').value = p.category || 'ТО и ремонт';
+            const part = parseFloat(p.partCost) || 0;
+            const work = parseFloat(p.workCost) || 0;
+            const legacyCost = parseFloat(p.cost) || 0;
+            const budget = (part + work > 0) ? (part + work) : legacyCost;
+            document.getElementById('plan-cost').value = budget > 0 ? budget : '';
+
+            document.getElementById('plan-submit-btn').textContent = 'Сохранить';
+            document.getElementById('plan-cancel-btn').classList.remove('hidden');
+            document.getElementById('plan-title').focus();
+        }
+
+        function resetPlanForm() {
+            const form = document.getElementById('plan-form');
+            if (!form) return;
+            form.reset();
+            document.getElementById('plan-entry-id').value = '';
+            document.getElementById('plan-submit-btn').textContent = '+ В планы';
+            document.getElementById('plan-cancel-btn').classList.add('hidden');
+        }
+
+        function editInlineExpense(id) {
+            const r = records.find(item => item.id === id);
+            if (!r) return;
+            document.getElementById('inline-entry-id').value = r.id;
+            document.getElementById('inline-title').value = r.title || '';
+            document.getElementById('inline-category').value = r.category || 'ТО и ремонт';
+            document.getElementById('inline-date').value = r.date || '';
+            document.getElementById('inline-brand').value = r.brand || r.note || '';
+            document.getElementById('inline-part-cost').value = r.partCost || (r.cost && !r.workCost ? r.cost : '');
+            document.getElementById('inline-work-cost').value = r.workCost || '';
+
+            document.getElementById('inline-submit-btn').textContent = 'Сохранить изменения';
+            document.getElementById('inline-cancel-btn').classList.remove('hidden');
+            document.getElementById('inline-expense-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetInlineForm() {
+            const form = document.getElementById('inline-expense-form');
+            if (!form) return;
+            form.reset();
+            document.getElementById('inline-entry-id').value = '';
+            document.getElementById('inline-date').value = '';
+            document.getElementById('inline-submit-btn').textContent = 'Добавить расход';
+            document.getElementById('inline-cancel-btn').classList.add('hidden');
+        }
+
+        // Очистка строки поиска в расходах
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            renderRecords();
+        }
+
+        // Отрисовка отдельного списка "Планы" и таблицы "История расходов"
+        function renderRecords() {
+            // 1. Блок "Планы"
+            const plansListEl = document.getElementById('plans-list');
+            const plansEmptyEl = document.getElementById('plans-empty');
+            const plansBadgeEl = document.getElementById('plans-badge');
+            const plans = records
+                .filter(r => r.status === 'todo')
+                .sort((a, b) => b.id - a.id);
+
+            if (plansBadgeEl) plansBadgeEl.textContent = `${plans.length} в планах`;
+            if (plansListEl && plansEmptyEl) {
+                if (plans.length === 0) {
+                    plansListEl.innerHTML = '';
+                    plansEmptyEl.classList.remove('hidden');
+                } else {
+                    plansEmptyEl.classList.add('hidden');
+                    plansListEl.innerHTML = plans.map(p => {
+                        const part = parseFloat(p.partCost) || 0;
+                        const work = parseFloat(p.workCost) || 0;
+                        const legacyCost = parseFloat(p.cost) || 0;
+                        const budget = (part + work > 0) ? (part + work) : legacyCost;
+                        return `
+                        <div class="flex items-center justify-between gap-3 bg-zinc-950/70 border border-zinc-800 hover:border-amber-500/40 rounded-xl px-4 py-3 transition">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <button onclick="toggleStatus(${p.id})" title="Отметить выполненным"
+                                    class="w-6 h-6 rounded-full border-2 border-zinc-600 hover:border-emerald-400 hover:bg-emerald-500/10 flex items-center justify-center flex-shrink-0 transition text-transparent hover:text-emerald-400">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-white truncate">${escapeHtml(p.title)}</p>
+                                    <p class="text-[11px] text-zinc-400">${escapeHtml(p.category || 'Другое')}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                ${budget > 0 ? `<span class="text-xs font-mono font-semibold text-amber-400">${budget.toFixed(2)} ${carInfo.currency}</span>` : ''}
+                                <button onclick="editPlan(${p.id})" class="p-1.5 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition" title="Редактировать">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteEntry(${p.id})" class="p-1.5 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition" title="Удалить">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // 2. Блок "История расходов" (только done)
+            const listEl = document.getElementById('records-list');
+            const emptyEl = document.getElementById('empty-state');
+            const searchInputEl = document.getElementById('search-input');
+            const searchClearBtn = document.getElementById('search-clear-btn');
+            const searchQuery = (searchInputEl ? searchInputEl.value : '').toLowerCase().trim();
+            if (searchClearBtn) {
+                searchClearBtn.classList.toggle('hidden', searchQuery.length === 0);
+            }
+            const catFilterEl = document.getElementById('category-filter');
+            const catFilter = catFilterEl ? catFilterEl.value : 'all';
+
+            const allDone = records.filter(r => r.status === 'done');
+            const filtered = allDone
+                .filter(r => {
+                    if (catFilter !== 'all' && r.category !== catFilter) return false;
+                    if (searchQuery) {
+                        const text = `${r.title} ${r.brand || ''} ${r.category} ${r.note || ''}`.toLowerCase();
+                        return text.includes(searchQuery);
+                    }
+                    return true;
+                })
+                .sort((a, b) => {
+                    if (a.date && b.date) return new Date(b.date) - new Date(a.date);
+                    if (a.date && !b.date) return -1;
+                    if (!a.date && b.date) return 1;
+                    return b.id - a.id;
+                });
+
+            // Пункт 2: обновление "Итого по фильтру"
+            const filteredSummary = document.getElementById('filtered-summary');
+            const filteredCountEl = document.getElementById('filtered-count');
+            const filteredTotalEl = document.getElementById('filtered-total');
+            if (filteredSummary && filteredCountEl && filteredTotalEl) {
+                const isFiltered = catFilter !== 'all' || searchQuery.length > 0;
+                filteredSummary.classList.toggle('hidden', !isFiltered);
+                if (isFiltered) {
+                    const fSum = filtered.reduce((sum, r) => {
+                        const p = parseFloat(r.partCost) || 0;
+                        const w = parseFloat(r.workCost) || 0;
+                        const c = parseFloat(r.cost) || 0;
+                        return sum + (p + w > 0 ? p + w : c);
+                    }, 0);
+                    filteredCountEl.textContent = `Найдено записей: ${filtered.length}`;
+                    filteredTotalEl.textContent = `${fSum.toFixed(2)} ${carInfo.currency}`;
+                }
+            }
+
+            // Пункт 3: обновление разбивки по категориям
+            renderCategoryBreakdown(allDone);
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(r => {
+                const part = parseFloat(r.partCost) || 0;
+                const work = parseFloat(r.workCost) || 0;
+                const legacyCost = parseFloat(r.cost) || 0;
+                const total = (part + work > 0) ? (part + work) : legacyCost;
+
+                const brandText = r.brand || r.note || '';
+                const breakdown = [];
+                if (part > 0 || (part === 0 && work === 0 && legacyCost > 0)) {
+                    breakdown.push(`Деталь: ${(part > 0 ? part : legacyCost).toFixed(2)} ${carInfo.currency}`);
+                }
+                if (work > 0) {
+                    breakdown.push(`Работа: ${work.toFixed(2)} ${carInfo.currency}`);
+                }
+
+                return `
+                <tr class="hover:bg-zinc-900/60 transition">
+                    <td class="px-4 py-3.5 text-xs font-mono text-zinc-400 whitespace-nowrap align-top">
+                        <div>${escapeHtml(r.date || '—')}</div>
+                        ${r.mileage ? `<div class="text-[10px] text-zinc-500 mt-0.5">${Number(r.mileage).toLocaleString('ru-RU')} км</div>` : ''}
+                    </td>
+                    <td class="px-4 py-3.5 align-top">
+                        <div class="font-semibold text-white leading-snug">
+                            ${escapeHtml(r.title)}
+                        </div>
+                        ${brandText ? `<div class="text-xs text-sky-400 mt-0.5 font-medium">${escapeHtml(brandText)}</div>` : ''}
+                        ${breakdown.length ? `<div class="text-xs text-zinc-500 mt-0.5">${breakdown.join(' • ')}</div>` : ''}
+                    </td>
+                    <td class="px-4 py-3.5 text-xs text-zinc-300 whitespace-nowrap align-top">
+                        ${escapeHtml(r.category || 'Другое')}
+                    </td>
+                    <td class="px-4 py-3.5 text-sm font-bold text-white whitespace-nowrap text-right font-mono align-top">
+                        ${total.toFixed(2)} ${carInfo.currency}
+                    </td>
+                    <td class="px-4 py-3.5 whitespace-nowrap text-right align-top">
+                        <div class="inline-flex items-center gap-1">
+                            <button onclick="toggleStatus(${r.id})" title="Вернуть в планы" 
+                                class="p-1.5 rounded-lg transition text-emerald-400 hover:bg-emerald-500/10">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="editInlineExpense(${r.id})" class="p-1.5 text-zinc-400 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition" title="Редактировать">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteEntry(${r.id})" class="p-1.5 text-zinc-400 hover:text-red-400 bg-zinc-900 hover:bg-red-500/10 border border-zinc-800 rounded-lg transition" title="Удалить">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Пункт 3: Разбивка расходов по категориям (прогресс-бары)
+        function renderCategoryBreakdown(doneRecords) {
+            const wrap = document.getElementById('category-breakdown-wrap');
+            const container = document.getElementById('category-breakdown');
+            if (!wrap || !container) return;
+
+            const totals = {};
+            let grandTotal = 0;
+            doneRecords.forEach(r => {
+                const p = parseFloat(r.partCost) || 0;
+                const w = parseFloat(r.workCost) || 0;
+                const c = parseFloat(r.cost) || 0;
+                const sum = p + w > 0 ? p + w : c;
+                if (sum <= 0) return;
+                const cat = r.category || 'Другое';
+                totals[cat] = (totals[cat] || 0) + sum;
+                grandTotal += sum;
+            });
+
+            const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+            if (entries.length === 0) {
+                wrap.classList.add('hidden');
+                return;
+            }
+            wrap.classList.remove('hidden');
+
+            container.innerHTML = entries.map(([cat, sum]) => {
+                const pct = Math.round((sum / grandTotal) * 100);
+                return `
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-zinc-200 font-medium">${escapeHtml(cat)}</span>
+                        <span class="font-mono text-zinc-400"><strong class="text-white">${sum.toFixed(2)} ${carInfo.currency}</strong> • ${pct}%</span>
+                    </div>
+                    <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                        <div class="bg-gradient-to-r from-red-600 to-red-400 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Пункт 4: Функции учёта топлива
+        function saveFuelEntry(event) {
+            event.preventDefault();
+            const date = document.getElementById('fuel-date').value || '';
+            const mileage = parseInt(document.getElementById('fuel-mileage').value) || 0;
+            const liters = parseFloat(document.getElementById('fuel-liters').value) || 0;
+            const cost = parseFloat(document.getElementById('fuel-cost').value) || 0;
+            if (mileage <= 0 || liters <= 0 || cost <= 0) return;
+
+            fuelEntries.push({ id: Date.now(), date, mileage, liters, cost });
+            document.getElementById('fuel-form').reset();
+            saveData();
+            updateUI();
+            showToast('Заправка добавлена');
+        }
+
+        function deleteFuelEntry(id) {
+            fuelEntries = fuelEntries.filter(f => f.id !== id);
+            saveData();
+            updateUI();
+            showToast('Заправка удалена');
+        }
+
+        function renderFuel() {
+            const listEl = document.getElementById('fuel-list');
+            const emptyEl = document.getElementById('fuel-empty');
+            const avgConsEl = document.getElementById('fuel-avg-consumption');
+            const totalLitersEl = document.getElementById('fuel-total-liters');
+            const avgPriceEl = document.getElementById('fuel-avg-price');
+            if (!listEl || !emptyEl) return;
+
+            const sortedByKm = [...fuelEntries].sort((a, b) => a.mileage - b.mileage);
+            const totalLiters = sortedByKm.reduce((s, f) => s + f.liters, 0);
+            const totalCost = sortedByKm.reduce((s, f) => s + f.cost, 0);
+
+            if (totalLitersEl) totalLitersEl.textContent = `${totalLiters.toFixed(1)} л`;
+            if (avgPriceEl) {
+                avgPriceEl.textContent = totalLiters > 0
+                    ? `${(totalCost / totalLiters).toFixed(2)} ${carInfo.currency}/л`
+                    : `— ${carInfo.currency}/л`;
+            }
+
+            if (avgConsEl) {
+                if (sortedByKm.length >= 2) {
+                    const dist = sortedByKm[sortedByKm.length - 1].mileage - sortedByKm[0].mileage;
+                    const litersAfterFirst = sortedByKm.slice(1).reduce((s, f) => s + f.liters, 0);
+                    avgConsEl.textContent = dist > 0
+                        ? `${((litersAfterFirst / dist) * 100).toFixed(1)} л/100`
+                        : '— л/100';
+                } else {
+                    avgConsEl.textContent = '— л/100';
+                }
+            }
+
+            if (fuelEntries.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            const display = [...fuelEntries].sort((a, b) => b.mileage - a.mileage);
+            listEl.innerHTML = display.map(f => {
+                const pricePerL = f.liters > 0 ? (f.cost / f.liters).toFixed(2) : '0.00';
+                return `
+                <tr class="hover:bg-zinc-900/60 transition">
+                    <td class="px-4 py-3 text-xs font-mono text-zinc-400 whitespace-nowrap">${escapeHtml(f.date || '—')}</td>
+                    <td class="px-4 py-3 text-sm font-semibold text-white whitespace-nowrap">${f.mileage.toLocaleString('ru-RU')} км</td>
+                    <td class="px-4 py-3 text-sm font-mono text-zinc-300 text-right whitespace-nowrap">${f.liters.toFixed(2)} л</td>
+                    <td class="px-4 py-3 text-xs font-mono text-zinc-400 text-right whitespace-nowrap">${pricePerL} ${carInfo.currency}</td>
+                    <td class="px-4 py-3 text-sm font-bold text-white font-mono text-right whitespace-nowrap">${f.cost.toFixed(2)} ${carInfo.currency}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button onclick="deleteFuelEntry(${f.id})" class="p-1.5 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition" title="Удалить">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // Переключение статуса выполнено / в планах по клику на кружок
+        function toggleStatus(id) {
+            const record = records.find(r => r.id === id);
+            if (!record) return;
+            record.status = record.status === 'done' ? 'todo' : 'done';
+            saveData();
+            updateUI();
+            showToast(record.status === 'done' ? 'Отмечено как сделано!' : 'Перенесено в планы');
+        }
+
+        function deleteEntry(id) {
+            records = records.filter(r => r.id !== id);
+            saveData();
+            updateUI();
+            showToast('Запись удалена');
+        }
+
+        // Экспорт данных в JSON-файл
+        function exportData() {
+            const data = JSON.stringify({ carInfo, records, serviceItems, docItems, fuelEntries }, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `accord_vii_logbook_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Резервная копия скачана');
+        }
+
+        // Импорт данных из JSON-файла
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.records && Array.isArray(parsed.records)) {
+                        records = parsed.records;
+                        if (parsed.carInfo) carInfo = { ...carInfo, ...parsed.carInfo };
+                        if (parsed.serviceItems && Array.isArray(parsed.serviceItems)) {
+                            serviceItems = parsed.serviceItems;
+                        }
+                        if (parsed.docItems && Array.isArray(parsed.docItems)) {
+                            docItems = parsed.docItems;
+                        }
+                        if (parsed.fuelEntries && Array.isArray(parsed.fuelEntries)) {
+                            fuelEntries = parsed.fuelEntries;
+                        }
+                        saveData();
+                        updateUI();
+                        showToast('Данные успешно загружены!');
+                    }
+                } catch (err) {
+                    showToast('Ошибка при чтении файла');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Защита от XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[s]);
+        }
+    </script>
+</body>
+</html>

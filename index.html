@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Honda Accord VII Facelift — Бортовой журнал</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#09090b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Accord">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -85,6 +93,7 @@
             <button data-nav="plans" onclick="switchCategoryView('plans')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">Планы</button>
             <button data-nav="expenses" onclick="switchCategoryView('expenses')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">Расходы</button>
             <button data-nav="fuel" onclick="switchCategoryView('fuel')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">Топливо</button>
+            <button data-nav="tires" onclick="switchCategoryView('tires')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-zinc-400 hover:text-white hover:bg-zinc-900">Шины</button>
         </nav>
     </header>
 
@@ -92,7 +101,7 @@
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
         <!-- Карточки статистики (KPI) -->
-        <div id="section-kpi" data-section="kpi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div id="section-kpi" data-section="kpi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <!-- Текущий пробег -->
             <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 hover:border-red-500/40 transition flex items-center gap-4">
                 <div class="p-3 bg-red-500/10 text-red-500 rounded-xl border border-red-500/20">
@@ -123,6 +132,7 @@
                 <div class="min-w-0">
                     <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Потрачено всего</p>
                     <p id="stat-total-spent" class="text-xl font-bold text-white mt-0.5 truncate">0 €</p>
+                    <p id="stat-spent-breakdown" class="text-[11px] text-zinc-500 mt-0.5 truncate"></p>
                 </div>
             </div>
 
@@ -137,8 +147,32 @@
                 </div>
             </div>
 
+            <!-- Стоимость километра -->
+            <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 hover:border-red-500/40 transition flex items-center gap-4">
+                <div class="p-3 bg-violet-500/10 text-violet-400 rounded-xl border border-violet-500/20">
+                    <i data-lucide="coins" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Стоимость 1 км</p>
+                    <p id="stat-cost-km" class="text-xl font-bold text-white mt-0.5 truncate">—</p>
+                    <p id="stat-cost-km-sub" class="text-[11px] text-zinc-500 mt-0.5 truncate"></p>
+                </div>
+            </div>
+
+            <!-- Средний расход -->
+            <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 hover:border-red-500/40 transition flex items-center gap-4">
+                <div class="p-3 bg-orange-500/10 text-orange-400 rounded-xl border border-orange-500/20">
+                    <i data-lucide="fuel" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Средний расход</p>
+                    <p id="stat-avg-cons" class="text-xl font-bold text-white mt-0.5 truncate">—</p>
+                    <p id="stat-avg-cons-sub" class="text-[11px] text-zinc-500 mt-0.5 truncate"></p>
+                </div>
+            </div>
+
             <!-- Сводка в Обзоре: Ближайшее ТО и Документы -->
-            <div class="sm:col-span-2 lg:col-span-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="sm:col-span-2 lg:col-span-3 grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <!-- Ближайшее ТО -->
                 <div class="bg-zinc-900/80 p-5 rounded-2xl border border-zinc-800 space-y-3">
                     <div class="flex items-center justify-between gap-2">
@@ -172,6 +206,34 @@
                 </div>
             </div>
         </div>
+
+        <!-- Графики -->
+        <section id="section-charts" data-section="charts" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-red-500"></i>
+                        Расход топлива, л/100 км
+                    </h3>
+                    <span class="text-[11px] text-zinc-500">по заправкам</span>
+                </div>
+                <div id="chart-consumption"></div>
+            </div>
+            <div class="bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-red-500"></i>
+                        Расходы по месяцам
+                    </h3>
+                    <span class="flex items-center gap-3 text-[11px] text-zinc-400">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:#dc2626"></span>ремонт</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:#f59e0b"></span>топливо</span>
+                    </span>
+                </div>
+                <div id="chart-monthly"></div>
+                <p class="text-[11px] text-zinc-500">Записи без даты в график не попадают.</p>
+            </div>
+        </section>
 
         <!-- Трекер ТО: Масла и фильтры -->
         <section id="section-to" data-section="to" class="bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-6 space-y-4">
@@ -272,7 +334,7 @@
                     <p class="text-xs text-zinc-400">Учёт деталей и работы автосервиса отдельно</p>
                 </div>
                 <div class="bg-zinc-950 border border-zinc-800 px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300">
-                    Всего потрачено: <span id="inline-total-spent" class="text-red-400 font-bold font-mono ml-1">0.00 €</span>
+                    Ремонт и детали: <span id="inline-total-spent" class="text-red-400 font-bold font-mono ml-1">0.00 €</span>
                 </div>
             </div>
 
@@ -315,6 +377,21 @@
                     <div class="md:col-span-3">
                         <input id="inline-work-cost" type="number" step="0.01" min="0" placeholder="Автосервис / работа (€)" 
                             class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div class="md:col-span-4">
+                        <input id="inline-part-number" type="text" placeholder="Артикул / номер детали" class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                    <div class="md:col-span-4">
+                        <input id="inline-supplier" type="text" placeholder="Где куплено / поставщик" class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                    <div class="md:col-span-4">
+                        <input id="inline-warranty" type="text" placeholder="Гарантия (напр. до 05.2027)" class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    </div>
+                    <div class="md:col-span-12">
+                        <input id="inline-comment" type="text" placeholder="Комментарий (необязательно)" class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
                     </div>
                 </div>
 
@@ -430,6 +507,9 @@
                 </div>
             </div>
 
+            <!-- Ближайшее ТО -->
+            <div id="fuel-next-to" class="hidden rounded-xl border border-zinc-800 bg-zinc-950/70 px-4 py-2.5 text-xs"></div>
+
             <!-- Форма добавления заправки -->
             <form id="fuel-form" onsubmit="saveFuelEntry(event)" class="bg-zinc-950/70 border border-zinc-800 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
                 <input id="fuel-date" type="date" class="md:col-span-3 px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600">
@@ -462,6 +542,51 @@
             <div id="fuel-empty" class="hidden text-center py-6 text-xs text-zinc-500">
                 Заправок пока нет — добавь хотя бы 2, чтобы посчитался средний расход.
             </div>
+        </section>
+    <!-- Шины -->
+        <section id="section-tires" data-section="tires" class="hidden bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-red-500/10 text-red-500 rounded-lg border border-red-500/20">
+                        <i data-lucide="circle-dot" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Шины и диски</h2>
+                        <p class="text-xs text-zinc-400">Комплекты, пробег на каждом, давление и сезонная замена</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tires-hint" class="hidden rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-medium px-4 py-2.5"></div>
+
+            <form id="tire-form" onsubmit="saveTireSet(event)" class="bg-zinc-950/70 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <input type="hidden" id="tire-entry-id">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                    <input id="tire-name" type="text" required placeholder="Название (напр. Nokian WR D4)" class="md:col-span-5 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    <select id="tire-type" class="md:col-span-3 px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600">
+                        <option value="summer">Лето</option>
+                        <option value="winter">Зима</option>
+                        <option value="allseason">Всесезонные</option>
+                    </select>
+                    <input id="tire-size" type="text" placeholder="Размер (205/55 R16)" class="md:col-span-4 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                    <input id="tire-date" type="date" class="md:col-span-3 px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600" title="Дата покупки">
+                    <input id="tire-price" type="number" step="0.01" min="0" placeholder="Цена комплекта (€)" class="md:col-span-3 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    <input id="tire-pressure" type="number" step="0.1" min="0" placeholder="Давление (бар)" class="md:col-span-3 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                    <label class="md:col-span-3 flex items-center gap-2 text-xs text-zinc-400 cursor-pointer px-1">
+                        <input id="tire-add-expense" type="checkbox" class="accent-red-600">
+                        <span>Записать покупку в расходы</span>
+                    </label>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button id="tire-submit-btn" type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white shadow-lg shadow-red-900/30 transition">+ Комплект</button>
+                    <button id="tire-cancel-btn" type="button" onclick="resetTireForm()" class="hidden px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">Отмена</button>
+                </div>
+            </form>
+
+            <div id="tires-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div id="tires-empty" class="hidden text-center py-6 text-xs text-zinc-500">Комплектов пока нет — добавь первый выше.</div>
         </section>
     </main>
 
@@ -544,6 +669,11 @@
                     <input id="service-interval-km" type="number" min="500" required
                         class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-600">
                 </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Интервал по времени (мес., 0 — не учитывать)</label>
+                    <input id="service-interval-months" type="number" min="0" max="120" required
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
                 <div class="flex items-center justify-end gap-2 pt-1">
                     <button type="button" onclick="closeServiceModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">Отмена</button>
                     <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white transition">Сохранить</button>
@@ -555,7 +685,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ВСТАВЬ СЮДА СВОЙ firebaseConfig ИЗ ШАГА 4 ДЛЯ РАБОТЫ НА GITHUB PAGES
         const myFirebaseConfig = {
@@ -573,7 +703,12 @@
             ? JSON.parse(__firebase_config)
             : myFirebaseConfig;
         const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        let db;
+        try {
+            db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+        } catch (e) {
+            db = getFirestore(app);
+        }
         const auth = getAuth(app);
 
         let cloudUser = null;
@@ -625,7 +760,7 @@
                         }
                     } else {
                         // Если в облаке ещё пусто — заливаем начальные данные
-                        if (window.pushCurrentDataToCloud) {
+                        if (!snap.metadata.fromCache && window.pushCurrentDataToCloud) {
                             window.pushCurrentDataToCloud();
                         }
                     }
@@ -657,17 +792,95 @@
         let serviceItems = [];
         let docItems = [];
         let fuelEntries = [];
+        let tireSets = [];
         // Документы по умолчанию (ровно 2 фиксированных пункта)
         function getDefaultServices(baseKm) {
             const baseDate = carInfo.purchaseDate || '2026-08-05';
             return [
-                { id: 1, name: 'Масло в двигателе + фильтр', lastKm: baseKm, intervalKm: 8000, lastDate: baseDate, isInitial: true },
-                { id: 2, name: 'Воздушный фильтр', lastKm: baseKm, intervalKm: 15000, lastDate: baseDate, isInitial: true },
-                { id: 3, name: 'Салонный фильтр', lastKm: baseKm, intervalKm: 15000, lastDate: baseDate, isInitial: true },
-                { id: 4, name: 'Масло в КПП (АКПП/МКПП)', lastKm: baseKm, intervalKm: 40000, lastDate: baseDate, isInitial: true },
-                { id: 5, name: 'Регулировка клапанов', lastKm: baseKm, intervalKm: 45000, lastDate: baseDate, isInitial: true },
-                { id: 6, name: 'Тормозная жидкость', lastKm: baseKm, intervalKm: 40000, lastDate: baseDate, isInitial: true }
+                { id: 1, name: 'Масло в двигателе + фильтр', lastKm: baseKm, intervalKm: 8000, intervalMonths: 12, lastDate: baseDate, isInitial: true },
+                { id: 2, name: 'Воздушный фильтр', lastKm: baseKm, intervalKm: 15000, intervalMonths: 24, lastDate: baseDate, isInitial: true },
+                { id: 3, name: 'Салонный фильтр', lastKm: baseKm, intervalKm: 15000, intervalMonths: 12, lastDate: baseDate, isInitial: true },
+                { id: 4, name: 'Масло в КПП (АКПП/МКПП)', lastKm: baseKm, intervalKm: 40000, intervalMonths: 48, lastDate: baseDate, isInitial: true },
+                { id: 5, name: 'Регулировка клапанов', lastKm: baseKm, intervalKm: 45000, intervalMonths: 0, lastDate: baseDate, isInitial: true },
+                { id: 6, name: 'Тормозная жидкость', lastKm: baseKm, intervalKm: 40000, intervalMonths: 24, lastDate: baseDate, isInitial: true }
             ];
+        }
+
+        // Старым записям без срока в месяцах ставим значения по умолчанию
+        function normalizeServices() {
+            const defs = getDefaultServices(0);
+            serviceItems.forEach(it => {
+                if (it.intervalMonths === undefined || it.intervalMonths === null) {
+                    const d = defs.find(x => x.id === it.id);
+                    it.intervalMonths = d ? d.intervalMonths : 0;
+                }
+            });
+        }
+
+        // Единый расчёт статуса расходника: по пробегу и по времени (что наступит раньше)
+        function getServiceStatus(item, currentMileage) {
+            const lastKm = parseInt(item.lastKm) || 0;
+            const intervalKm = Math.max(500, parseInt(item.intervalKm) || 10000);
+            const months = parseInt(item.intervalMonths) || 0;
+            const nextKm = lastKm + intervalKm;
+            const remainingKm = nextKm - currentMileage;
+            const kmPercent = Math.round(((currentMileage - lastKm) / intervalKm) * 100);
+
+            let dueDate = null, daysLeft = null, timePercent = -Infinity;
+            const base = item.lastDate || carInfo.purchaseDate;
+            if (months > 0 && base) {
+                const start = new Date(base + 'T00:00:00');
+                if (!isNaN(start.getTime())) {
+                    const due = new Date(start);
+                    due.setMonth(due.getMonth() + months);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    dueDate = due;
+                    daysLeft = Math.ceil((due - today) / 86400000);
+                    const total = Math.max(1, Math.round((due - start) / 86400000));
+                    timePercent = Math.round(((total - daysLeft) / total) * 100);
+                }
+            }
+
+            const percent = Math.max(kmPercent, timePercent);
+            const overdueKm = remainingKm <= 0;
+            const overdueTime = daysLeft !== null && daysLeft <= 0;
+            const overdue = overdueKm || overdueTime;
+            const soon = !overdue && percent >= 80;
+            const byTime = timePercent > kmPercent;
+
+            let statusText;
+            if (overdue) {
+                const useTime = overdueTime && (!overdueKm || byTime);
+                statusText = useTime
+                    ? `Просрочено на ${Math.abs(daysLeft)} дн.`
+                    : `Просрочено на ${Math.abs(remainingKm).toLocaleString('ru-RU')} км`;
+            } else {
+                statusText = (soon ? 'Скоро! ' : '') + (byTime
+                    ? `Осталось ${daysLeft} дн.`
+                    : `Осталось ${remainingKm.toLocaleString('ru-RU')} км`);
+            }
+            return { lastKm, intervalKm, months, nextKm, remainingKm, dueDate, daysLeft, percent, overdue, soon, statusText };
+        }
+
+        function getNearestService() {
+            const cur = getCurrentMileage();
+            const list = serviceItems.map(item => ({ name: item.name, ...getServiceStatus(item, cur) }));
+            list.sort((a, b) => b.percent - a.percent);
+            return list[0] || null;
+        }
+
+        function getFuelStats() {
+            const sortedFuel = [...fuelEntries].sort((a, b) => a.mileage - b.mileage);
+            const liters = sortedFuel.reduce((sum, f) => sum + (parseFloat(f.liters) || 0), 0);
+            const cost = sortedFuel.reduce((sum, f) => sum + (parseFloat(f.cost) || 0), 0);
+            let avg = null;
+            if (sortedFuel.length >= 2) {
+                const dist = sortedFuel[sortedFuel.length - 1].mileage - sortedFuel[0].mileage;
+                const litersAfterFirst = sortedFuel.slice(1).reduce((sum, f) => sum + (parseFloat(f.liters) || 0), 0);
+                if (dist > 0) avg = (litersAfterFirst / dist) * 100;
+            }
+            return { liters, cost, avg };
         }
 
         function getDefaultDocs() {
@@ -752,6 +965,7 @@
             if (Array.isArray(data.serviceItems)) serviceItems = data.serviceItems;
             if (Array.isArray(data.docItems)) docItems = data.docItems;
             if (Array.isArray(data.fuelEntries)) fuelEntries = data.fuelEntries;
+            if (Array.isArray(data.tireSets)) tireSets = data.tireSets;
             updateUI();
         };
 
@@ -768,7 +982,8 @@
                     records,
                     serviceItems,
                     docItems,
-                    fuelEntries
+                    fuelEntries,
+                    tireSets
                 });
             }
         }
@@ -791,6 +1006,7 @@
 
         // Обновление всего интерфейса
         function updateUI() {
+            normalizeServices();
             // Заголовок авто
             const subtitle = `${carInfo.name}${carInfo.year ? ' (' + carInfo.year + ' г.)' : ''}`;
             document.getElementById('car-subtitle').textContent = subtitle;
@@ -814,7 +1030,19 @@
             const startMileage = parseInt(carInfo.startMileage) || 0;
             const driven = Math.max(0, displayMileage - startMileage);
 
-            document.getElementById('stat-total-spent').textContent = `${totalSpent.toFixed(2)} ${carInfo.currency}`;
+            const fuelStats = getFuelStats();
+            const grandTotal = totalSpent + fuelStats.cost;
+            const cur = carInfo.currency;
+            document.getElementById('stat-total-spent').textContent = `${grandTotal.toFixed(2)} ${cur}`;
+            document.getElementById('stat-spent-breakdown').textContent = `ремонт ${totalSpent.toFixed(0)} • топливо ${fuelStats.cost.toFixed(0)} ${cur}`;
+            document.getElementById('stat-cost-km').textContent = driven > 0 ? `${(grandTotal / driven).toFixed(2)} ${cur}/км` : '—';
+            document.getElementById('stat-cost-km-sub').textContent = driven > 0
+                ? `топливо ${(fuelStats.cost / driven).toFixed(2)} • ремонт ${(totalSpent / driven).toFixed(2)}`
+                : 'нужен пробег с покупки';
+            document.getElementById('stat-avg-cons').textContent = fuelStats.avg !== null ? `${fuelStats.avg.toFixed(1)} л/100 км` : '—';
+            document.getElementById('stat-avg-cons-sub').textContent = fuelStats.liters > 0
+                ? `${fuelStats.liters.toFixed(0)} л • ${(fuelStats.cost / fuelStats.liters).toFixed(2)} ${cur}/л`
+                : 'добавь заправки';
             const inlineTotalEl = document.getElementById('inline-total-spent');
             if (inlineTotalEl) inlineTotalEl.textContent = `${totalSpent.toFixed(2)} ${carInfo.currency}`;
             document.getElementById('stat-planned-count').textContent = plannedCount;
@@ -828,6 +1056,8 @@
             renderDocs();
             renderRecords();
             renderFuel();
+            renderCharts();
+            renderTires();
         }
 
         // Отрисовка компактного блока "Ближайшее ТО" в Обзоре
@@ -835,15 +1065,9 @@
             const container = document.getElementById('kpi-upcoming-to');
             if (!container) return;
 
-            const sorted = [...serviceItems]
-                .map(item => {
-                    const lastKm = parseInt(item.lastKm) || 0;
-                    const intervalKm = Math.max(500, parseInt(item.intervalKm) || 10000);
-                    const remainingKm = (lastKm + intervalKm) - currentMileage;
-                    const percent = Math.round(((currentMileage - lastKm) / intervalKm) * 100);
-                    return { ...item, remainingKm, percent };
-                })
-                .sort((a, b) => a.remainingKm - b.remainingKm)
+            const sorted = serviceItems
+                .map(item => ({ item, st: getServiceStatus(item, currentMileage) }))
+                .sort((a, b) => b.st.percent - a.st.percent)
                 .slice(0, 3);
 
             if (sorted.length === 0) {
@@ -851,20 +1075,12 @@
                 return;
             }
 
-            container.innerHTML = sorted.map(item => {
-                let textClass = 'text-emerald-400';
-                let statusText = `Осталось ${item.remainingKm.toLocaleString('ru-RU')} км`;
-                if (item.remainingKm <= 0) {
-                    textClass = 'text-red-400';
-                    statusText = `Просрочено на ${Math.abs(item.remainingKm).toLocaleString('ru-RU')} км`;
-                } else if (item.percent >= 80) {
-                    textClass = 'text-amber-400';
-                }
-
+            container.innerHTML = sorted.map(({ item, st }) => {
+                const textClass = st.overdue ? 'text-red-400' : (st.soon ? 'text-amber-400' : 'text-emerald-400');
                 return `
                 <div class="flex items-center justify-between gap-3 py-2.5 text-sm">
                     <span class="text-zinc-200 font-medium truncate">${escapeHtml(item.name)}</span>
-                    <span class="text-xs font-semibold font-mono whitespace-nowrap ${textClass}">${statusText}</span>
+                    <span class="text-xs font-semibold font-mono whitespace-nowrap ${textClass}">${st.statusText}</span>
                 </div>
                 `;
             }).join('');
@@ -979,27 +1195,20 @@
             if (!grid) return;
 
             grid.innerHTML = serviceItems.map(item => {
-                const lastKm = parseInt(item.lastKm) || 0;
-                const intervalKm = Math.max(500, parseInt(item.intervalKm) || 10000);
-                const nextKm = lastKm + intervalKm;
-                const passedKm = Math.max(0, currentMileage - lastKm);
-                const remainingKm = nextKm - currentMileage;
-                const percent = Math.min(100, Math.round((passedKm / intervalKm) * 100));
+                const st = getServiceStatus(item, currentMileage);
+                const percent = Math.min(100, Math.max(0, st.percent));
                 const dateLabel = item.lastDate || carInfo.purchaseDate;
                 const formattedLastDate = dateLabel ? new Date(dateLabel).toLocaleDateString('ru-RU') : '';
+                const dueLabel = st.dueDate ? st.dueDate.toLocaleDateString('ru-RU') : '';
 
                 let barColor = 'bg-emerald-500';
                 let badgeClass = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-                let statusText = `Осталось ${remainingKm.toLocaleString('ru-RU')} км`;
-
-                if (remainingKm <= 0) {
+                if (st.overdue) {
                     barColor = 'bg-red-600';
                     badgeClass = 'bg-red-500/15 text-red-400 border-red-500/30';
-                    statusText = `Просрочено на ${Math.abs(remainingKm).toLocaleString('ru-RU')} км`;
-                } else if (percent >= 80) {
+                } else if (st.soon) {
                     barColor = 'bg-amber-500';
                     badgeClass = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
-                    statusText = `Скоро! Осталось ${remainingKm.toLocaleString('ru-RU')} км`;
                 }
 
                 return `
@@ -1018,9 +1227,10 @@
                         </div>
 
                         <div class="flex items-center justify-between text-[11px] text-zinc-400 mt-2">
-                            <span>Было: <strong class="text-zinc-300">${lastKm.toLocaleString('ru-RU')}</strong>${formattedLastDate ? ` <span class="text-zinc-500">(${formattedLastDate})</span>` : ''}</span>
-                            <span>След: <strong class="text-zinc-200">${nextKm.toLocaleString('ru-RU')}</strong></span>
+                            <span>Было: <strong class="text-zinc-300">${st.lastKm.toLocaleString('ru-RU')}</strong>${formattedLastDate ? ` <span class="text-zinc-500">(${formattedLastDate})</span>` : ''}</span>
+                            <span>След: <strong class="text-zinc-200">${st.nextKm.toLocaleString('ru-RU')}</strong></span>
                         </div>
+                        ${dueLabel ? `<div class="text-[11px] text-zinc-500 mt-1">Срок по времени: до <strong class="text-zinc-300">${dueLabel}</strong> (${st.months} мес.)</div>` : ''}
 
                         <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden mt-2">
                             <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${percent}%"></div>
@@ -1028,7 +1238,7 @@
                     </div>
 
                     <div class="flex items-center justify-between gap-2 pt-1">
-                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}">${statusText}</span>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeClass}">${st.statusText}</span>
                         <button onclick="markServiceDone(${item.id})" class="text-[11px] font-semibold bg-zinc-800 hover:bg-red-600 text-zinc-200 hover:text-white px-2.5 py-1 rounded-lg transition whitespace-nowrap">
                             Поменял
                         </button>
@@ -1062,12 +1272,14 @@
                 document.getElementById('service-name').value = item.name;
                 document.getElementById('service-last-km').value = item.lastKm;
                 document.getElementById('service-interval-km').value = item.intervalKm;
+                document.getElementById('service-interval-months').value = item.intervalMonths || 0;
             } else {
                 titleEl.textContent = 'Новый расходник ТО';
                 document.getElementById('service-id').value = '';
                 document.getElementById('service-name').value = '';
                 document.getElementById('service-last-km').value = getCurrentMileage() || carInfo.startMileage || 0;
                 document.getElementById('service-interval-km').value = 10000;
+                document.getElementById('service-interval-months').value = 12;
             }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1085,6 +1297,7 @@
             const name = document.getElementById('service-name').value.trim();
             const lastKm = parseInt(document.getElementById('service-last-km').value) || 0;
             const intervalKm = Math.max(500, parseInt(document.getElementById('service-interval-km').value) || 10000);
+            const intervalMonths = Math.max(0, parseInt(document.getElementById('service-interval-months').value) || 0);
 
             if (idVal) {
                 const item = serviceItems.find(s => s.id === Number(idVal));
@@ -1092,6 +1305,7 @@
                     item.name = name;
                     item.lastKm = lastKm;
                     item.intervalKm = intervalKm;
+                    item.intervalMonths = intervalMonths;
                     item.isInitial = false;
                     showToast('Расходник обновлён');
                 }
@@ -1101,6 +1315,7 @@
                     name,
                     lastKm,
                     intervalKm,
+                    intervalMonths,
                     lastDate: new Date().toISOString().split('T')[0],
                     isInitial: false
                 });
@@ -1134,13 +1349,16 @@
             const plans = document.getElementById('section-plans');
             const expenses = document.getElementById('section-expenses');
             const fuel = document.getElementById('section-fuel');
+            const tires = document.getElementById('section-tires');
+            const charts = document.getElementById('section-charts');
 
-            [kpi, to, docs, plans, expenses, fuel].forEach(el => {
+            [kpi, charts, to, docs, plans, expenses, fuel, tires].forEach(el => {
                 if (el) el.classList.add('hidden');
             });
 
             if (view === 'all') {
                 if (kpi) kpi.classList.remove('hidden');
+                if (charts) charts.classList.remove('hidden');
             } else if (view === 'to') {
                 if (to) to.classList.remove('hidden');
             } else if (view === 'docs') {
@@ -1149,6 +1367,8 @@
                 if (plans) plans.classList.remove('hidden');
             } else if (view === 'expenses') {
                 if (expenses) expenses.classList.remove('hidden');
+            } else if (view === 'tires') {
+                if (tires) tires.classList.remove('hidden');
             } else if (view === 'fuel') {
                 if (fuel) fuel.classList.remove('hidden');
             }
@@ -1187,7 +1407,11 @@
                 workCost,
                 cost: totalCost > 0 ? totalCost : '',
                 status: 'done',
-                note: brand
+                note: brand,
+                partNumber: document.getElementById('inline-part-number').value.trim(),
+                supplier: document.getElementById('inline-supplier').value.trim(),
+                warranty: document.getElementById('inline-warranty').value.trim(),
+                comment: document.getElementById('inline-comment').value.trim()
             };
 
             if (idVal) {
@@ -1286,6 +1510,10 @@
             document.getElementById('inline-brand').value = r.brand || r.note || '';
             document.getElementById('inline-part-cost').value = r.partCost || (r.cost && !r.workCost ? r.cost : '');
             document.getElementById('inline-work-cost').value = r.workCost || '';
+            document.getElementById('inline-part-number').value = r.partNumber || '';
+            document.getElementById('inline-supplier').value = r.supplier || '';
+            document.getElementById('inline-warranty').value = r.warranty || '';
+            document.getElementById('inline-comment').value = r.comment || '';
 
             document.getElementById('inline-submit-btn').textContent = 'Сохранить изменения';
             document.getElementById('inline-cancel-btn').classList.remove('hidden');
@@ -1378,7 +1606,7 @@
                 .filter(r => {
                     if (catFilter !== 'all' && r.category !== catFilter) return false;
                     if (searchQuery) {
-                        const text = `${r.title} ${r.brand || ''} ${r.category} ${r.note || ''}`.toLowerCase();
+                        const text = `${r.title} ${r.brand || ''} ${r.category} ${r.note || ''} ${r.partNumber || ''} ${r.supplier || ''} ${r.warranty || ''} ${r.comment || ''}`.toLowerCase();
                         return text.includes(searchQuery);
                     }
                     return true;
@@ -1427,6 +1655,12 @@
                 const total = (part + work > 0) ? (part + work) : legacyCost;
 
                 const brandText = r.brand || r.note || '';
+                const metaParts = [];
+                if (r.partNumber) metaParts.push(`Арт.: ${escapeHtml(r.partNumber)}`);
+                if (r.supplier) metaParts.push(`Куплено: ${escapeHtml(r.supplier)}`);
+                if (r.warranty) metaParts.push(`Гарантия: ${escapeHtml(r.warranty)}`);
+                const metaHtml = (metaParts.length ? `<div class="text-xs text-zinc-400 mt-0.5">${metaParts.join(' • ')}</div>` : '')
+                    + (r.comment ? `<div class="text-xs text-zinc-500 italic mt-0.5">${escapeHtml(r.comment)}</div>` : '');
                 const breakdown = [];
                 if (part > 0 || (part === 0 && work === 0 && legacyCost > 0)) {
                     breakdown.push(`Деталь: ${(part > 0 ? part : legacyCost).toFixed(2)} ${carInfo.currency}`);
@@ -1447,6 +1681,7 @@
                         </div>
                         ${brandText ? `<div class="text-xs text-sky-400 mt-0.5 font-medium">${escapeHtml(brandText)}</div>` : ''}
                         ${breakdown.length ? `<div class="text-xs text-zinc-500 mt-0.5">${breakdown.join(' • ')}</div>` : ''}
+                        ${metaHtml}
                     </td>
                     <td class="px-4 py-3.5 text-xs text-zinc-300 whitespace-nowrap align-top">
                         ${escapeHtml(r.category || 'Другое')}
@@ -1494,6 +1729,11 @@
                 grandTotal += sum;
             });
 
+            const fuelSum = fuelEntries.reduce((sum, f) => sum + (parseFloat(f.cost) || 0), 0);
+            if (fuelSum > 0) {
+                totals['Топливо (заправки)'] = (totals['Топливо (заправки)'] || 0) + fuelSum;
+                grandTotal += fuelSum;
+            }
             const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
             if (entries.length === 0) {
                 wrap.classList.add('hidden');
@@ -1538,7 +1778,8 @@
             resetFuelForm();
             saveData();
             updateUI();
-            showToast(editId ? 'Заправка обновлена' : 'Заправка добавлена');
+            const nt = getNearestService();
+            showToast((editId ? 'Заправка обновлена' : 'Заправка добавлена') + (nt ? ` • «${nt.name}»: ${nt.statusText}` : ''));
         }
 
         function editFuelEntry(id) {
@@ -1576,6 +1817,17 @@
             const avgPriceEl = document.getElementById('fuel-avg-price');
             if (!listEl || !emptyEl) return;
 
+            const nextToEl = document.getElementById('fuel-next-to');
+            if (nextToEl) {
+                const nt = getNearestService();
+                if (nt) {
+                    const cls = nt.overdue ? 'text-red-400' : (nt.soon ? 'text-amber-400' : 'text-emerald-400');
+                    nextToEl.innerHTML = `<span class="text-zinc-400">Ближайшее ТО:</span> <strong class="text-zinc-100">${escapeHtml(nt.name)}</strong> — <span class="font-semibold ${cls}">${nt.statusText}</span>`;
+                    nextToEl.classList.remove('hidden');
+                } else {
+                    nextToEl.classList.add('hidden');
+                }
+            }
             const sortedByKm = [...fuelEntries].sort((a, b) => a.mileage - b.mileage);
             const totalLiters = sortedByKm.reduce((s, f) => s + f.liters, 0);
             const totalCost = sortedByKm.reduce((s, f) => s + f.cost, 0);
@@ -1653,7 +1905,7 @@
 
         // Экспорт данных в JSON-файл
         function exportData() {
-            const data = JSON.stringify({ carInfo, records, serviceItems, docItems, fuelEntries }, null, 2);
+            const data = JSON.stringify({ carInfo, records, serviceItems, docItems, fuelEntries, tireSets }, null, 2);
             const blob = new Blob([data], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1681,6 +1933,7 @@
                         if (parsed.docItems && Array.isArray(parsed.docItems)) {
                             docItems = parsed.docItems;
                         }
+                        if (parsed.tireSets && Array.isArray(parsed.tireSets)) tireSets = parsed.tireSets;
                         if (parsed.fuelEntries && Array.isArray(parsed.fuelEntries)) {
                             fuelEntries = parsed.fuelEntries;
                         }
@@ -1694,6 +1947,303 @@
             };
             reader.readAsText(file);
             event.target.value = '';
+        }
+
+                // ===== Графики (чистый SVG, без библиотек — работает и офлайн) =====
+        function svgEmpty(msg) {
+            return `<div class="h-40 flex items-center justify-center text-xs text-zinc-500 text-center px-4">${msg}</div>`;
+        }
+
+        function niceMax(v) {
+            if (v <= 0) return 1;
+            const p = Math.pow(10, Math.floor(Math.log10(v)));
+            const n = v / p;
+            return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+        }
+
+        function lineChartSvg(points) {
+            const W = 600, H = 210, l = 38, r = 16, t = 20, b = 28;
+            const vals = points.map(p => p.v);
+            let min = Math.min(...vals), max = Math.max(...vals);
+            const pad = (max - min) * 0.25 || max * 0.1 || 1;
+            min = Math.max(0, min - pad);
+            max = max + pad;
+            const x = i => l + (points.length === 1 ? (W - l - r) / 2 : (i * (W - l - r)) / (points.length - 1));
+            const y = v => t + (H - t - b) * (1 - (v - min) / (max - min));
+
+            let grid = '';
+            for (let k = 0; k <= 3; k++) {
+                const val = min + ((max - min) * k) / 3;
+                const yy = y(val);
+                grid += `<line x1="${l}" y1="${yy}" x2="${W - r}" y2="${yy}" stroke="#27272a" stroke-width="1"/>`;
+                grid += `<text x="${l - 6}" y="${yy + 3}" text-anchor="end" font-size="10" fill="#71717a">${val.toFixed(1)}</text>`;
+            }
+            const poly = points.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+            const step = Math.ceil(points.length / 8);
+            let dots = '', labels = '';
+            points.forEach((p, i) => {
+                dots += `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.5" fill="#ef4444" stroke="#09090b" stroke-width="1.5"/>`;
+                if (points.length <= 12) {
+                    dots += `<text x="${x(i).toFixed(1)}" y="${(y(p.v) - 8).toFixed(1)}" text-anchor="middle" font-size="10" fill="#e4e4e7" font-weight="600">${p.v.toFixed(1)}</text>`;
+                }
+                if (i % step === 0 || i === points.length - 1) {
+                    labels += `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#71717a">${escapeHtml(p.label)}</text>`;
+                }
+            });
+            return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="График расхода топлива">${grid}<polyline points="${poly}" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}${labels}</svg>`;
+        }
+
+        function stackedBarsSvg(months) {
+            const W = 600, H = 210, l = 44, r = 10, t = 20, b = 28;
+            const maxVal = niceMax(Math.max(...months.map(m => m.repair + m.fuel)));
+            const n = months.length;
+            const bw = (W - l - r) / n;
+            const barW = Math.min(38, bw * 0.62);
+            const y = v => t + (H - t - b) * (1 - v / maxVal);
+
+            let grid = '';
+            for (let k = 0; k <= 4; k++) {
+                const val = (maxVal * k) / 4;
+                const yy = y(val);
+                grid += `<line x1="${l}" y1="${yy}" x2="${W - r}" y2="${yy}" stroke="#27272a" stroke-width="1"/>`;
+                grid += `<text x="${l - 6}" y="${yy + 3}" text-anchor="end" font-size="10" fill="#71717a">${Math.round(val)}</text>`;
+            }
+            let bars = '';
+            months.forEach((m, i) => {
+                const cx = l + bw * i + bw / 2;
+                const x0 = cx - barW / 2;
+                const yFuelTop = y(m.fuel);
+                const yRepairTop = y(m.fuel + m.repair);
+                if (m.fuel > 0) bars += `<rect x="${x0.toFixed(1)}" y="${yFuelTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${(y(0) - yFuelTop).toFixed(1)}" fill="#f59e0b" rx="2"/>`;
+                if (m.repair > 0) bars += `<rect x="${x0.toFixed(1)}" y="${yRepairTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${(yFuelTop - yRepairTop).toFixed(1)}" fill="#dc2626" rx="2"/>`;
+                if (n <= 8) bars += `<text x="${cx.toFixed(1)}" y="${(yRepairTop - 5).toFixed(1)}" text-anchor="middle" font-size="10" fill="#e4e4e7" font-weight="600">${Math.round(m.repair + m.fuel)}</text>`;
+                bars += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#71717a">${m.label}</text>`;
+            });
+            return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Расходы по месяцам">${grid}${bars}</svg>`;
+        }
+
+        function renderCharts() {
+            const cEl = document.getElementById('chart-consumption');
+            const mEl = document.getElementById('chart-monthly');
+            if (!cEl || !mEl) return;
+
+            // Расход по заправкам: литры текущей заправки / путь с предыдущей (метод полного бака)
+            const sorted = [...fuelEntries].sort((a, b) => a.mileage - b.mileage);
+            const pts = [];
+            for (let i = 1; i < sorted.length; i++) {
+                const dist = sorted[i].mileage - sorted[i - 1].mileage;
+                if (dist > 0 && sorted[i].liters > 0) {
+                    let label = `${(sorted[i].mileage / 1000).toFixed(1)}k`;
+                    if (sorted[i].date) {
+                        const d = new Date(sorted[i].date + 'T00:00:00');
+                        if (!isNaN(d.getTime())) label = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+                    }
+                    pts.push({ label, v: (sorted[i].liters / dist) * 100 });
+                }
+            }
+            cEl.innerHTML = pts.length >= 2 ? lineChartSvg(pts) : svgEmpty('Нужно минимум 3 заправки, чтобы построить график расхода');
+
+            // Расходы по месяцам
+            const byMonth = {};
+            records.filter(r => r.status === 'done' && r.date).forEach(r => {
+                const key = String(r.date).slice(0, 7);
+                const p = parseFloat(r.partCost) || 0, w = parseFloat(r.workCost) || 0, c = parseFloat(r.cost) || 0;
+                const sum = p + w > 0 ? p + w : c;
+                if (sum <= 0) return;
+                (byMonth[key] = byMonth[key] || { repair: 0, fuel: 0 }).repair += sum;
+            });
+            fuelEntries.filter(f => f.date).forEach(f => {
+                const key = String(f.date).slice(0, 7);
+                (byMonth[key] = byMonth[key] || { repair: 0, fuel: 0 }).fuel += parseFloat(f.cost) || 0;
+            });
+            const keys = Object.keys(byMonth).filter(k => /^\d{4}-\d{2}$/.test(k)).sort().slice(-12);
+            const months = keys.map(k => ({ label: `${k.slice(5, 7)}.${k.slice(2, 4)}`, repair: byMonth[k].repair, fuel: byMonth[k].fuel }));
+            mEl.innerHTML = months.length ? stackedBarsSvg(months) : svgEmpty('Пока нет расходов с датой');
+        }
+
+        // ===== Шины =====
+        const TIRE_TYPES = { summer: 'Лето', winter: 'Зима', allseason: 'Всесезонные' };
+
+        function closeOutActiveTires() {
+            const cur = getCurrentMileage();
+            tireSets.forEach(t => {
+                if (t.active) {
+                    t.totalKm = (parseInt(t.totalKm) || 0) + Math.max(0, cur - (parseInt(t.mountedKm) || cur));
+                    t.active = false;
+                    t.mountedKm = null;
+                }
+            });
+        }
+
+        function getTireKm(t) {
+            const base = parseInt(t.totalKm) || 0;
+            return t.active ? base + Math.max(0, getCurrentMileage() - (parseInt(t.mountedKm) || getCurrentMileage())) : base;
+        }
+
+        function saveTireSet(event) {
+            event.preventDefault();
+            const idVal = document.getElementById('tire-entry-id').value;
+            const name = document.getElementById('tire-name').value.trim();
+            if (!name) return;
+            const payload = {
+                name,
+                type: document.getElementById('tire-type').value,
+                size: document.getElementById('tire-size').value.trim(),
+                purchaseDate: document.getElementById('tire-date').value || '',
+                price: parseFloat(document.getElementById('tire-price').value) || 0,
+                pressure: parseFloat(document.getElementById('tire-pressure').value) || 0
+            };
+            if (idVal) {
+                const t = tireSets.find(x => x.id === Number(idVal));
+                if (t) Object.assign(t, payload);
+                showToast('Комплект обновлён');
+            } else {
+                tireSets.push({ id: Date.now(), ...payload, active: false, totalKm: 0, mountedKm: null, mountedDate: '' });
+                if (document.getElementById('tire-add-expense').checked && payload.price > 0) {
+                    records.push({
+                        id: Date.now() + 1,
+                        title: `Покупка шин: ${name}`,
+                        category: 'Шины и диски',
+                        date: payload.purchaseDate || new Date().toISOString().split('T')[0],
+                        brand: payload.size,
+                        partCost: payload.price,
+                        workCost: 0,
+                        cost: payload.price,
+                        status: 'done',
+                        mileage: getCurrentMileage(),
+                        note: payload.size
+                    });
+                }
+                showToast('Комплект добавлен');
+            }
+            resetTireForm();
+            saveData();
+            updateUI();
+        }
+
+        function editTireSet(id) {
+            const t = tireSets.find(x => x.id === id);
+            if (!t) return;
+            document.getElementById('tire-entry-id').value = t.id;
+            document.getElementById('tire-name').value = t.name || '';
+            document.getElementById('tire-type').value = t.type || 'summer';
+            document.getElementById('tire-size').value = t.size || '';
+            document.getElementById('tire-date').value = t.purchaseDate || '';
+            document.getElementById('tire-price').value = t.price || '';
+            document.getElementById('tire-pressure').value = t.pressure || '';
+            document.getElementById('tire-add-expense').checked = false;
+            document.getElementById('tire-submit-btn').textContent = 'Сохранить';
+            document.getElementById('tire-cancel-btn').classList.remove('hidden');
+            document.getElementById('tire-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetTireForm() {
+            const form = document.getElementById('tire-form');
+            if (!form) return;
+            form.reset();
+            document.getElementById('tire-entry-id').value = '';
+            document.getElementById('tire-submit-btn').textContent = '+ Комплект';
+            document.getElementById('tire-cancel-btn').classList.add('hidden');
+        }
+
+        function mountTireSet(id) {
+            const t = tireSets.find(x => x.id === id);
+            if (!t) return;
+            closeOutActiveTires();
+            t.active = true;
+            t.mountedKm = getCurrentMileage();
+            t.mountedDate = new Date().toISOString().split('T')[0];
+            saveData();
+            updateUI();
+            showToast(`Установлен комплект «${t.name}»`);
+        }
+
+        function unmountTireSet(id) {
+            const t = tireSets.find(x => x.id === id);
+            if (!t || !t.active) return;
+            closeOutActiveTires();
+            saveData();
+            updateUI();
+            showToast(`Комплект «${t.name}» снят`);
+        }
+
+        function deleteTireSet(id) {
+            tireSets = tireSets.filter(x => x.id !== id);
+            saveData();
+            updateUI();
+            showToast('Комплект удалён');
+        }
+
+        function renderTires() {
+            const listEl = document.getElementById('tires-list');
+            const emptyEl = document.getElementById('tires-empty');
+            const hintEl = document.getElementById('tires-hint');
+            if (!listEl || !emptyEl) return;
+
+            // Сезонная подсказка
+            if (hintEl) {
+                const month = new Date().getMonth(); // 0 = январь
+                const active = tireSets.find(t => t.active);
+                let hint = '';
+                if (tireSets.length > 0 && !active) hint = 'Ни один комплект не отмечен как установленный.';
+                else if (active && active.type === 'summer' && (month === 9 || month === 10 || month === 11)) hint = 'Приближается зима — стоит подготовить зимнюю резину.';
+                else if (active && active.type === 'winter' && (month === 2 || month === 3)) hint = 'Весна — пора думать о замене на летнюю резину.';
+                hintEl.textContent = hint;
+                hintEl.classList.toggle('hidden', !hint);
+            }
+
+            if (tireSets.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            const typeBadge = { summer: 'bg-amber-500/10 text-amber-400 border-amber-500/20', winter: 'bg-sky-500/10 text-sky-400 border-sky-500/20', allseason: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' };
+            const sets = [...tireSets].sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0));
+            listEl.innerHTML = sets.map(t => {
+                const km = getTireKm(t);
+                const bought = t.purchaseDate ? new Date(t.purchaseDate + 'T00:00:00').toLocaleDateString('ru-RU') : '';
+                const mounted = t.mountedDate ? new Date(t.mountedDate + 'T00:00:00').toLocaleDateString('ru-RU') : '';
+                return `
+                <div class="bg-zinc-950/70 border ${t.active ? 'border-emerald-500/40' : 'border-zinc-800'} rounded-xl p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-bold text-zinc-100 leading-snug">${escapeHtml(t.name)}</h3>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${typeBadge[t.type] || typeBadge.summer}">${TIRE_TYPES[t.type] || 'Лето'}</span>
+                                ${t.size ? `<span class="text-[11px] text-zinc-400 font-mono">${escapeHtml(t.size)}</span>` : ''}
+                                ${t.active ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border bg-emerald-500/15 text-emerald-400 border-emerald-500/30">Установлены</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button onclick="editTireSet(${t.id})" class="p-1 text-zinc-500 hover:text-white rounded transition" title="Редактировать"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="deleteTireSet(${t.id})" class="p-1 text-zinc-500 hover:text-red-400 rounded transition" title="Удалить"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px] text-zinc-400">
+                        <div>Пробег комплекта: <strong class="text-zinc-200 font-mono">${km.toLocaleString('ru-RU')} км</strong></div>
+                        <div>Давление: <strong class="text-zinc-200 font-mono">${t.pressure ? t.pressure + ' бар' : '—'}</strong></div>
+                        <div>Куплены: <strong class="text-zinc-200">${bought || '—'}</strong></div>
+                        <div>Цена: <strong class="text-zinc-200 font-mono">${t.price ? parseFloat(t.price).toFixed(2) + ' ' + carInfo.currency : '—'}</strong></div>
+                        ${t.active && mounted ? `<div class="col-span-2">Стоят с <strong class="text-zinc-200">${mounted}</strong> (с ${(parseInt(t.mountedKm) || 0).toLocaleString('ru-RU')} км)</div>` : ''}
+                    </div>
+                    <div class="flex justify-end">
+                        ${t.active
+                            ? `<button onclick="unmountTireSet(${t.id})" class="text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 rounded-lg transition">Снять</button>`
+                            : `<button onclick="mountTireSet(${t.id})" class="text-[11px] font-semibold bg-zinc-800 hover:bg-red-600 text-zinc-200 hover:text-white px-3 py-1.5 rounded-lg transition">Установить</button>`}
+                    </div>
+                </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // ===== PWA: сервис-воркер =====
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW не зарегистрирован:', err));
+            });
         }
 
         // Защита от XSS

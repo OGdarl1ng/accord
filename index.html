@@ -492,8 +492,21 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = JSON.parse(__firebase_config);
+        // ВСТАВЬ СЮДА СВОЙ firebaseConfig ИЗ ШАГА 4 ДЛЯ РАБОТЫ НА GITHUB PAGES
+        const myFirebaseConfig = {
+            apiKey: "AIzaSyDOA90gsonVV9PvVCLLHY94NbSDpaJ4ITc",
+            authDomain: "accord-logbook.firebaseapp.com",
+            projectId: "accord-logbook",
+            storageBucket: "accord-logbook.firebasestorage.app",
+            messagingSenderId: "670111235999",
+            appId: "1:670111235999:web:2e1050c07cc681951207aa",
+            measurementId: "G-WMLN3D8J89"
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'accord-logbook';
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : myFirebaseConfig;
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const auth = getAuth(app);

@@ -247,10 +247,16 @@
                         <p class="text-xs text-zinc-400">Автоматический расчёт остатка пробега до следующего ТО</p>
                     </div>
                 </div>
+                <div class="flex items-center gap-2">
+                <button onclick="restoreDefaultServices()" class="text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 px-3 py-2 rounded-xl border border-zinc-800 flex items-center gap-1.5 transition" title="Вернуть удалённые стандартные расходники (масло, фильтры и т.д.)">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-zinc-400"></i>
+                    Вернуть стандартные
+                </button>
                 <button onclick="openServiceModal()" class="text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-xl border border-zinc-700 flex items-center gap-1.5 transition">
                     <i data-lucide="plus" class="w-3.5 h-3.5 text-red-400"></i>
                     Добавить расходник
                 </button>
+            </div>
             </div>
 
             <div id="service-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -674,6 +680,11 @@
                     <input id="service-interval-months" type="number" min="0" max="120" required
                         class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-600">
                 </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Дата последней замены</label>
+                    <input id="service-last-date" type="date"
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
                 <div class="flex items-center justify-end gap-2 pt-1">
                     <button type="button" onclick="closeServiceModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">Отмена</button>
                     <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white transition">Сохранить</button>
@@ -861,6 +872,20 @@
                     : `Осталось ${remainingKm.toLocaleString('ru-RU')} км`);
             }
             return { lastKm, intervalKm, months, nextKm, remainingKm, dueDate, daysLeft, percent, overdue, soon, statusText };
+        }
+
+        // Вернуть стандартные расходники, которых нет в списке (на пробеге и дате покупки)
+        function restoreDefaultServices() {
+            const defs = getDefaultServices(parseInt(carInfo.startMileage) || 0);
+            const missing = defs.filter(d => !serviceItems.some(s => s.id === d.id));
+            if (missing.length === 0) {
+                showToast('Все стандартные расходники уже на месте');
+                return;
+            }
+            serviceItems = [...missing, ...serviceItems].sort((a, b) => (a.id < 1000 && b.id < 1000) ? a.id - b.id : 0);
+            saveData();
+            updateUI();
+            showToast(`Возвращено: ${missing.map(m => m.name).join(', ')}`);
         }
 
         function getNearestService() {
@@ -1273,6 +1298,7 @@
                 document.getElementById('service-last-km').value = item.lastKm;
                 document.getElementById('service-interval-km').value = item.intervalKm;
                 document.getElementById('service-interval-months').value = item.intervalMonths || 0;
+                document.getElementById('service-last-date').value = item.lastDate || carInfo.purchaseDate || '';
             } else {
                 titleEl.textContent = 'Новый расходник ТО';
                 document.getElementById('service-id').value = '';
@@ -1280,6 +1306,7 @@
                 document.getElementById('service-last-km').value = getCurrentMileage() || carInfo.startMileage || 0;
                 document.getElementById('service-interval-km').value = 10000;
                 document.getElementById('service-interval-months').value = 12;
+                document.getElementById('service-last-date').value = new Date().toISOString().split('T')[0];
             }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1298,6 +1325,7 @@
             const lastKm = parseInt(document.getElementById('service-last-km').value) || 0;
             const intervalKm = Math.max(500, parseInt(document.getElementById('service-interval-km').value) || 10000);
             const intervalMonths = Math.max(0, parseInt(document.getElementById('service-interval-months').value) || 0);
+            const lastDate = document.getElementById('service-last-date').value || new Date().toISOString().split('T')[0];
 
             if (idVal) {
                 const item = serviceItems.find(s => s.id === Number(idVal));
@@ -1306,6 +1334,7 @@
                     item.lastKm = lastKm;
                     item.intervalKm = intervalKm;
                     item.intervalMonths = intervalMonths;
+                    item.lastDate = lastDate;
                     item.isInitial = false;
                     showToast('Расходник обновлён');
                 }
@@ -1316,7 +1345,7 @@
                     lastKm,
                     intervalKm,
                     intervalMonths,
-                    lastDate: new Date().toISOString().split('T')[0],
+                    lastDate,
                     isInitial: false
                 });
                 showToast('Расходник добавлен');

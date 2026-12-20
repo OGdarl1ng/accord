@@ -436,9 +436,11 @@
                 <input id="fuel-mileage" type="number" min="0" required placeholder="Пробег (км)" class="md:col-span-3 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
                 <input id="fuel-liters" type="number" step="0.01" min="0.1" required placeholder="Литры" class="md:col-span-2 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
                 <input id="fuel-cost" type="number" step="0.01" min="0.01" required placeholder="Сумма (€)" class="md:col-span-2 px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
-                <button type="submit" class="md:col-span-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white shadow-lg shadow-red-900/30 transition">
-                    + Заправка
-                </button>
+                <input type="hidden" id="fuel-entry-id">
+                <div class="md:col-span-2 flex items-center gap-1.5">
+                    <button id="fuel-submit-btn" type="submit" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white shadow-lg shadow-red-900/30 transition">+ Заправка</button>
+                    <button id="fuel-cancel-btn" type="button" onclick="resetFuelForm()" class="hidden px-2.5 py-2.5 rounded-xl text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800 transition" title="Отмена"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
             </form>
 
             <!-- Таблица заправок -->
@@ -487,6 +489,69 @@
                 <button onclick="closeCarModal()" class="text-zinc-400 hover:text-white p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
+            </div>
+            <form onsubmit="saveCarSettings(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Дата покупки</label>
+                    <input id="car-purchase-date" type="date" required
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Стартовый пробег (км) — на момент покупки</label>
+                    <input id="car-start-mileage" type="number" min="0" required
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Текущий пробег (км)</label>
+                    <input id="car-mileage" type="number" min="0" required
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
+                <label class="flex items-start gap-2.5 text-xs text-zinc-400 cursor-pointer">
+                    <input id="reset-services-on-mileage" type="checkbox" class="mt-0.5 accent-red-600">
+                    <span>Сбросить все расходники ТО на стартовый пробег и дату покупки</span>
+                </label>
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeCarModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">Отмена</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white transition">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Расходник ТО -->
+    <div id="service-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+                <h2 id="service-modal-title" class="text-lg font-bold text-white">Новый расходник ТО</h2>
+                <button onclick="closeServiceModal()" class="text-zinc-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveServiceItem(event)" class="p-6 space-y-4">
+                <input type="hidden" id="service-id">
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Название</label>
+                    <input id="service-name" type="text" required placeholder="Напр. Свечи зажигания"
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Пробег последней замены (км)</label>
+                    <input id="service-last-km" type="number" min="0" required
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Интервал замены (км)</label>
+                    <input id="service-interval-km" type="number" min="500" required
+                        class="w-full px-3.5 py-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-600">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeServiceModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition">Отмена</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white transition">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -669,9 +734,12 @@
         }
 
         // Инициализация при загрузке страницы
+        // Значения по умолчанию ставим сразу (не в onload), чтобы данные из облака,
+        // пришедшие раньше загрузки страницы, не затирались дефолтами
+        serviceItems = getDefaultServices(parseInt(carInfo.startMileage) || 366500);
+        docItems = getDefaultDocs();
+
         window.onload = function() {
-            serviceItems = getDefaultServices(parseInt(carInfo.startMileage) || 366500);
-            docItems = getDefaultDocs();
             updateUI();
             switchCategoryView('all');
             lucide.createIcons();
@@ -1458,11 +1526,39 @@
             const cost = parseFloat(document.getElementById('fuel-cost').value) || 0;
             if (mileage <= 0 || liters <= 0 || cost <= 0) return;
 
-            fuelEntries.push({ id: Date.now(), date, mileage, liters, cost });
-            document.getElementById('fuel-form').reset();
+            const editId = document.getElementById('fuel-entry-id').value;
+            if (editId) {
+                const idx = fuelEntries.findIndex(f => f.id === Number(editId));
+                if (idx !== -1) fuelEntries[idx] = { ...fuelEntries[idx], date, mileage, liters, cost };
+            } else {
+                fuelEntries.push({ id: Date.now(), date, mileage, liters, cost });
+            }
+            // Если пробег заправки больше текущего — подтягиваем общий пробег
+            if (mileage > (parseInt(carInfo.mileage) || 0)) carInfo.mileage = mileage;
+            resetFuelForm();
             saveData();
             updateUI();
-            showToast('Заправка добавлена');
+            showToast(editId ? 'Заправка обновлена' : 'Заправка добавлена');
+        }
+
+        function editFuelEntry(id) {
+            const f = fuelEntries.find(x => x.id === id);
+            if (!f) return;
+            document.getElementById('fuel-entry-id').value = f.id;
+            document.getElementById('fuel-date').value = f.date || '';
+            document.getElementById('fuel-mileage').value = f.mileage;
+            document.getElementById('fuel-liters').value = f.liters;
+            document.getElementById('fuel-cost').value = f.cost;
+            document.getElementById('fuel-submit-btn').textContent = 'Сохранить';
+            document.getElementById('fuel-cancel-btn').classList.remove('hidden');
+            document.getElementById('fuel-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetFuelForm() {
+            document.getElementById('fuel-form').reset();
+            document.getElementById('fuel-entry-id').value = '';
+            document.getElementById('fuel-submit-btn').textContent = '+ Заправка';
+            document.getElementById('fuel-cancel-btn').classList.add('hidden');
         }
 
         function deleteFuelEntry(id) {
@@ -1521,6 +1617,9 @@
                     <td class="px-4 py-3 text-xs font-mono text-zinc-400 text-right whitespace-nowrap">${pricePerL} ${carInfo.currency}</td>
                     <td class="px-4 py-3 text-sm font-bold text-white font-mono text-right whitespace-nowrap">${f.cost.toFixed(2)} ${carInfo.currency}</td>
                     <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button onclick="editFuelEntry(${f.id})" class="p-1.5 text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition" title="Редактировать">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
                         <button onclick="deleteFuelEntry(${f.id})" class="p-1.5 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition" title="Удалить">
                             <i data-lucide="x" class="w-4 h-4"></i>
                         </button>
@@ -1536,6 +1635,10 @@
             const record = records.find(r => r.id === id);
             if (!record) return;
             record.status = record.status === 'done' ? 'todo' : 'done';
+            if (record.status === 'done') {
+                if (!record.date) record.date = new Date().toISOString().split('T')[0];
+                record.mileage = getCurrentMileage();
+            }
             saveData();
             updateUI();
             showToast(record.status === 'done' ? 'Отмечено как сделано!' : 'Перенесено в планы');

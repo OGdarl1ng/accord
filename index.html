@@ -207,7 +207,7 @@
             </div>
         </div>
 
-        <!-- Графики -->
+        <!-- Графики и Общие расходы -->
         <section id="section-charts" data-section="charts" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-5 space-y-3">
                 <div class="flex items-center justify-between gap-2">
@@ -223,7 +223,7 @@
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="text-sm font-bold text-white flex items-center gap-2">
                         <i data-lucide="bar-chart-3" class="w-4 h-4 text-red-500"></i>
-                        Расходы по месяцам
+                        Общие расходы
                     </h3>
                     <span class="flex items-center gap-3 text-[11px] text-zinc-400">
                         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:#dc2626"></span>ремонт</span>
@@ -231,7 +231,6 @@
                     </span>
                 </div>
                 <div id="chart-monthly"></div>
-                <p class="text-[11px] text-zinc-500">Записи без даты в график не попадают.</p>
             </div>
         </section>
 
@@ -549,7 +548,8 @@
                 Заправок пока нет — добавь хотя бы 2, чтобы посчитался средний расход.
             </div>
         </section>
-    <!-- Шины -->
+
+        <!-- Шины -->
         <section id="section-tires" data-section="tires" class="hidden bg-zinc-900/80 rounded-2xl border border-zinc-800 p-4 sm:p-6 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
                 <div class="flex items-center gap-2.5">
@@ -1024,7 +1024,6 @@
         }
 
         // Получение актуального пробега
-        // Получение актуального пробега (берётся именно из поля "Пробег")
         function getCurrentMileage() {
             return parseInt(carInfo.mileage) || 0;
         }
@@ -1978,16 +1977,9 @@
             event.target.value = '';
         }
 
-                // ===== Графики (чистый SVG, без библиотек — работает и офлайн) =====
+        // ===== Графики (чистый SVG, без библиотек — работает и офлайн) =====
         function svgEmpty(msg) {
             return `<div class="h-40 flex items-center justify-center text-xs text-zinc-500 text-center px-4">${msg}</div>`;
-        }
-
-        function niceMax(v) {
-            if (v <= 0) return 1;
-            const p = Math.pow(10, Math.floor(Math.log10(v)));
-            const n = v / p;
-            return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
         }
 
         function lineChartSvg(points) {
@@ -2022,35 +2014,6 @@
             return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="График расхода топлива">${grid}<polyline points="${poly}" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}${labels}</svg>`;
         }
 
-        function stackedBarsSvg(months) {
-            const W = 600, H = 210, l = 44, r = 10, t = 20, b = 28;
-            const maxVal = niceMax(Math.max(...months.map(m => m.repair + m.fuel)));
-            const n = months.length;
-            const bw = (W - l - r) / n;
-            const barW = Math.min(38, bw * 0.62);
-            const y = v => t + (H - t - b) * (1 - v / maxVal);
-
-            let grid = '';
-            for (let k = 0; k <= 4; k++) {
-                const val = (maxVal * k) / 4;
-                const yy = y(val);
-                grid += `<line x1="${l}" y1="${yy}" x2="${W - r}" y2="${yy}" stroke="#27272a" stroke-width="1"/>`;
-                grid += `<text x="${l - 6}" y="${yy + 3}" text-anchor="end" font-size="10" fill="#71717a">${Math.round(val)}</text>`;
-            }
-            let bars = '';
-            months.forEach((m, i) => {
-                const cx = l + bw * i + bw / 2;
-                const x0 = cx - barW / 2;
-                const yFuelTop = y(m.fuel);
-                const yRepairTop = y(m.fuel + m.repair);
-                if (m.fuel > 0) bars += `<rect x="${x0.toFixed(1)}" y="${yFuelTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${(y(0) - yFuelTop).toFixed(1)}" fill="#f59e0b" rx="2"/>`;
-                if (m.repair > 0) bars += `<rect x="${x0.toFixed(1)}" y="${yRepairTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${(yFuelTop - yRepairTop).toFixed(1)}" fill="#dc2626" rx="2"/>`;
-                if (n <= 8) bars += `<text x="${cx.toFixed(1)}" y="${(yRepairTop - 5).toFixed(1)}" text-anchor="middle" font-size="10" fill="#e4e4e7" font-weight="600">${Math.round(m.repair + m.fuel)}</text>`;
-                bars += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#71717a">${m.label}</text>`;
-            });
-            return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Расходы по месяцам">${grid}${bars}</svg>`;
-        }
-
         function renderCharts() {
             const cEl = document.getElementById('chart-consumption');
             const mEl = document.getElementById('chart-monthly');
@@ -2072,22 +2035,57 @@
             }
             cEl.innerHTML = pts.length >= 2 ? lineChartSvg(pts) : svgEmpty('Нужно минимум 3 заправки, чтобы построить график расхода');
 
-            // Расходы по месяцам
-            const byMonth = {};
-            records.filter(r => r.status === 'done' && r.date).forEach(r => {
-                const key = String(r.date).slice(0, 7);
-                const p = parseFloat(r.partCost) || 0, w = parseFloat(r.workCost) || 0, c = parseFloat(r.cost) || 0;
-                const sum = p + w > 0 ? p + w : c;
-                if (sum <= 0) return;
-                (byMonth[key] = byMonth[key] || { repair: 0, fuel: 0 }).repair += sum;
-            });
-            fuelEntries.filter(f => f.date).forEach(f => {
-                const key = String(f.date).slice(0, 7);
-                (byMonth[key] = byMonth[key] || { repair: 0, fuel: 0 }).fuel += parseFloat(f.cost) || 0;
-            });
-            const keys = Object.keys(byMonth).filter(k => /^\d{4}-\d{2}$/.test(k)).sort().slice(-12);
-            const months = keys.map(k => ({ label: `${k.slice(5, 7)}.${k.slice(2, 4)}`, repair: byMonth[k].repair, fuel: byMonth[k].fuel }));
-            mEl.innerHTML = months.length ? stackedBarsSvg(months) : svgEmpty('Пока нет расходов с датой');
+            // Общие расходы (ремонт + топливо, включая записи без даты)
+            const repairTotal = records
+                .filter(r => r.status === 'done')
+                .reduce((sum, r) => {
+                    const p = parseFloat(r.partCost) || 0, w = parseFloat(r.workCost) || 0, c = parseFloat(r.cost) || 0;
+                    return sum + (p + w > 0 ? p + w : c);
+                }, 0);
+            const fuelTotal = fuelEntries.reduce((sum, f) => sum + (parseFloat(f.cost) || 0), 0);
+            const grandTotal = repairTotal + fuelTotal;
+            const cur = carInfo.currency || '€';
+
+            if (grandTotal <= 0) {
+                mEl.innerHTML = svgEmpty('Пока нет расходов');
+                return;
+            }
+
+            const repairPct = Math.round((repairTotal / grandTotal) * 100);
+            const fuelPct = 100 - repairPct;
+
+            mEl.innerHTML = `
+                <div class="space-y-4 py-2">
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="text-xs text-zinc-400 uppercase tracking-wider font-semibold">Всего потрачено</span>
+                        <span class="text-2xl sm:text-3xl font-extrabold text-white font-mono">${grandTotal.toFixed(2)} ${cur}</span>
+                    </div>
+
+                    <div class="w-full h-4 bg-zinc-800 rounded-full overflow-hidden flex">
+                        ${repairTotal > 0 ? `<div style="width:${repairPct}%; background:#dc2626" class="h-full transition-all duration-500"></div>` : ''}
+                        ${fuelTotal > 0 ? `<div style="width:${fuelPct}%; background:#f59e0b" class="h-full transition-all duration-500"></div>` : ''}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3">
+                            <div class="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-sm" style="background:#dc2626"></span>
+                                <span>Ремонт и детали</span>
+                            </div>
+                            <p class="text-base font-bold text-white font-mono mt-1">${repairTotal.toFixed(2)} ${cur}</p>
+                            <p class="text-[11px] text-zinc-500 mt-0.5">${repairPct}% от всех трат</p>
+                        </div>
+                        <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3">
+                            <div class="flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-sm" style="background:#f59e0b"></span>
+                                <span>Топливо</span>
+                            </div>
+                            <p class="text-base font-bold text-white font-mono mt-1">${fuelTotal.toFixed(2)} ${cur}</p>
+                            <p class="text-[11px] text-zinc-500 mt-0.5">${fuelPct}% от всех трат</p>
+                        </div>
+                    </div>
+                </div>
+            `;
         }
 
         // ===== Шины =====
